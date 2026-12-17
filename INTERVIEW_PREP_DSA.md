@@ -28,7 +28,7 @@ Displaying "2nd-degree connections" or "Mutual Friends" to build trust and show 
 
 **DSA Concepts to Discuss:**
 *   Graphs (Undirected)
-*   Breadth-First Search (BFS)
+*   Graph traversal (breadth-first idea, 2 levels)
 *   Recommendation Systems
 *   Social Network Modeling
 
@@ -41,7 +41,7 @@ A ---- B ---- C
 ```
 
 **The Interview Pitch:**
-> *"Bloomberg and other top tech firms heavily utilize graph problems, so I modeled user connections as an undirected graph. To suggest 'People You May Know' or highlight mutual connections, I utilized **Breadth-First Search (BFS)**. Starting from the current user, I traverse the graph up to 2 or 3 degrees of connection. This approach allows me to efficiently find overlapping nodes (mutual friends) and suggest relevant profiles, showcasing my ability to apply graph theory to real-world social network modeling."*
+> *"Bloomberg and other top tech firms heavily utilize graph problems, so I modeled user connections as an undirected graph. To suggest 'People You May Know' or highlight mutual connections, I used a **two-level graph traversal**, which is the first levels of a breadth-first search. Starting from the current user, I find their friends, then their friends' friends, using a Map and a Set to track mutual friends and avoid duplicates. This approach allows me to efficiently find overlapping nodes (mutual friends) and suggest relevant profiles, showcasing my ability to apply graph theory to real-world social network modeling."*
 
 ---
 

@@ -2,6 +2,7 @@ import axios from 'axios';
 import React, { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import { addRequests, removeRequests } from '../utils/requestSlice';
+import { Link } from 'react-router-dom';
 
 function Requests() {
     const dispatch = useDispatch();
@@ -64,6 +65,9 @@ function Requests() {
                             </div>
                             <div className="card-actions justify-between mt-6">
                                 <button className="btn btn-error" onClick={() => reviewRequest("rejected", request._id)}>Reject</button>
+                                <Link to={`/user/${sender._id}`}>
+                                    <button className="btn btn-outline">View Profile</button>
+                                </Link>
                                 <button className="btn btn-success" onClick={() => reviewRequest("accepted", request._id)}>Accept</button>
                             </div>
                         </div>

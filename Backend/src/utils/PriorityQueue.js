@@ -1,3 +1,10 @@
+/**
+ * FILE: utils/PriorityQueue.js
+ * SUMMARY: A priority queue built on a binary heap stored in an array.
+ * The comparator decides what comes out first (default: biggest, a max-heap).
+ *   enqueue O(log n)   dequeue O(log n)   peek O(1)   fromArray O(n)
+ * Used by routes/user.routes.js to rank the feed by compatibility score.
+ */
 class PriorityQueue {
   constructor(comparator = (a, b) => a > b) {
     this.heap = [];
@@ -14,6 +21,17 @@ class PriorityQueue {
 
   peek() {
     return this.isEmpty() ? null : this.heap[0];
+  }
+
+  // Builds a heap from a whole array in O(n). This is faster than adding the
+  // items one by one (O(n log n)): start from the last parent and sink each one down.
+  static fromArray(items, comparator) {
+    const pq = new PriorityQueue(comparator);
+    pq.heap = [...items];
+    for (let i = Math.floor(pq.heap.length / 2) - 1; i >= 0; i--) {
+      pq.sinkDown(i);
+    }
+    return pq;
   }
 
   enqueue(value) {

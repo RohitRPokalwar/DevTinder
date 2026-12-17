@@ -24,7 +24,7 @@ DevTinder connects developers who share common tech stacks, coding interests, an
 
 ## 🧠 Advanced Engineering (DSA Integration)
 This isn't just a basic CRUD app. DevTinder utilizes real-world Data Structures and Algorithms to optimize performance and recommendations:
-1. **Breadth-First Search (BFS):** Navigates the social graph to find mutual friends.
+1. **Graph Traversal (2 levels):** Looks two steps out in the social graph (your friends, then their friends) to find mutual friends.
 2. **Binary Max-Heaps:** Prioritizes and paginates feed recommendations based on matching tech stacks.
 3. **LRU Cache (Doubly Linked List + HashMap):** Caches popular profile views in-memory to drastically reduce database load.
 

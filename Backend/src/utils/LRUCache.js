@@ -43,6 +43,14 @@ class LRUCache {
     return null;
   }
 
+  // Remove one entry (used when a profile is edited, so nobody sees old data)
+  delete(key) {
+    if (this.cache.has(key)) {
+      this._remove(this.cache.get(key));
+      this.cache.delete(key);
+    }
+  }
+
   put(key, value) {
     if (this.cache.has(key)) {
       this._remove(this.cache.get(key));

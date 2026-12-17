@@ -13,6 +13,12 @@ export default defineConfig({
         target: "http://localhost:7777",
         changeOrigin: true,
       },
+      // Chat (Socket.io) connects on the same address as the page in development
+      "/socket.io": {
+        target: "http://localhost:7777",
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
 });

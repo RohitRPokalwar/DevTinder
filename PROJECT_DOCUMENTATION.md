@@ -158,9 +158,9 @@ This project implements three premium features to demonstrate strong CS fundamen
 * **Algorithm:** When pulling recommended developer feeds in `/api/user/feed`, the backend computes compatibility scores. The score awards `+10` points for every matching skill, plus a `+5` boost for premium accounts.
 * **DSA Implementation:** Instead of sorting the entire database collection in memory ($O(N \log N)$), candidate developers are enqueued into a custom **Binary Max-Heap**. By popping from the heap, we extract the top recommendations in optimal $O(N \log K)$ pagination bounds.
 
-### 🥈 2. BFS Social Network Graphs ([user.js](file:///c:/Users/RRP/Downloads/DevTinder/src/routes/user.js#L10-L71))
+### 🥈 2. Social Network Graph: Friends of Friends ([user.js](file:///c:/Users/RRP/Downloads/DevTinder/src/routes/user.js#L10-L71))
 * **Algorithm:** Social relationships are modeled as an undirected graph. Direct matches are 1st-degree connections.
-* **DSA Implementation:** To recommend new programmers ("People You May Know"), the `/api/user/mutual-connections` route runs a **Breadth-First Search (BFS)** traversal up to 2 degrees of separation. It filters out current connections and returns the list of 2nd-degree profiles along with the names of the overlapping mutual friends connecting you.
+* **DSA Implementation:** To recommend new programmers ("People You May Know"), the `/api/user/mutual-connections` route runs a **two-level graph traversal** (your friends, then their friends), the first levels of a breadth-first search, using a Map and a Set to track mutual friends without duplicates. It filters out current connections and returns the list of 2nd-degree profiles along with the names of the overlapping mutual friends connecting you.
 
 ### 🥉 3. Custom LRU Cache ([LRUCache.js](file:///c:/Users/RRP/Downloads/DevTinder/src/utils/LRUCache.js))
 * **Algorithm:** Reading popular public profile cards frequently places high loads on databases.
@@ -290,9 +290,9 @@ This section provides a highly structured breakdown of the entire DevTinder proj
 ### 5. Advanced Engineering & Algorithms
 **What it is:** The complex logic that makes the app smart, performant, and engaging.
 *   **HOW & WHY:**
-    *   **Graph Traversal (BFS):** 
-        *   *What/How:* We implemented Breadth-First Search to find "2nd-degree connections" (friends of friends).
-        *   *Why:* To power the "People You May Know" feature. Standard SQL joins are terrible at traversing social graphs, but a BFS algorithm can efficiently find mutual connections to recommend.
+    *   **Graph Traversal (2 levels):** 
+        *   *What/How:* We traverse the social graph two levels out (my friends, then their friends) to find "2nd-degree connections".
+        *   *Why:* To power the "People You May Know" feature. Standard SQL joins are terrible at traversing social graphs, but a graph traversal over the connection records can efficiently find mutual connections to recommend.
     *   **Data Caching (LRU Cache):** 
         *   *What/How:* We implemented a Least Recently Used cache (using a Doubly Linked List and Hash Map) for user profiles.
         *   *Why:* If the same popular profile is requested repeatedly, fetching it from the database every time is slow and expensive. Caching keeps the most recently viewed profiles in memory for lightning-fast retrieval.

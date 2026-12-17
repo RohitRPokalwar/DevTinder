@@ -1,21 +1,47 @@
+/**
+ * FILE: createSuperUser.js   (run from the Backend folder, TEST DATABASES ONLY)
+ * SUMMARY: Creates a test admin (super@devtinder.com) and connects it to every user,
+ * so you can try chat, requests and the admin panel quickly.
+ * Safety: the password comes from SUPER_USER_PASSWORD (never written in code), it refuses
+ * to run when NODE_ENV=production, and it needs the --yes flag after showing the database.
+ *   PowerShell:  $env:SUPER_USER_PASSWORD="<strong password>"; node createSuperUser.js --yes
+ */
 require("dotenv").config({ path: "./src/config/.env" });
-const mongoose = require("mongoose");
+const validator = require("validator");
 const connectDB = require("./src/config/database");
-const User = require("./src/models/user");
-const ConnectionRequest = require("./src/models/connectionRequest");
+const mongoose = require("mongoose");
+const User = require("./src/models/user.model");
+const ConnectionRequest = require("./src/models/connectionRequest.model");
 const bcrypt = require("bcrypt");
 
 const createSuperUserAndConnect = async () => {
   try {
+    if (process.env.NODE_ENV === "production") {
+      console.error("Refusing to run: NODE_ENV is production.");
+      process.exit(1);
+    }
+
+    const password = process.env.SUPER_USER_PASSWORD;
+    if (!password || !validator.isStrongPassword(password)) {
+      console.error("Set SUPER_USER_PASSWORD to a strong password (8+ characters, upper, lower, number, symbol).");
+      process.exit(1);
+    }
+
     await connectDB();
-    console.log("Database connected.");
+    console.log(`Database connected: "${mongoose.connection.name}"`);
+
+    if (!process.argv.includes("--yes")) {
+      console.log("This will create an admin and connect it to EVERY user in that database.");
+      console.log("Run again with --yes if that is the database you want.");
+      process.exit(0);
+    }
 
     const email = "super@devtinder.com";
     let superUser = await User.findOne({ emailId: email });
 
     if (!superUser) {
       console.log("Creating Super User...");
-      const passwordHash = await bcrypt.hash("Super@1234", 10);
+      const passwordHash = await bcrypt.hash(password, 10);
       superUser = new User({
         firstName: "Super",
         lastName: "Admin",
@@ -26,45 +52,36 @@ const createSuperUserAndConnect = async () => {
         skills: ["System Design", "Leadership", "Architecture", "JavaScript", "React"],
         about: "I am the super user connected to everyone for testing purposes.",
         isPremium: true,
-        isAdmin: true
+        isAdmin: true,
       });
       await superUser.save();
       console.log(`Created Super User with ID: ${superUser._id}`);
     } else {
-      console.log(`Super User already exists with ID: ${superUser._id}`);
+      console.log(`Super User already exists with ID: ${superUser._id} (password not changed)`);
     }
 
-    // Get all other users
-    const allOtherUsers = await User.find({ _id: { $ne: superUser._id } });
+    // Only the ids are needed
+    const allOtherUsers = await User.find({ _id: { $ne: superUser._id } }).select("_id");
     console.log(`Found ${allOtherUsers.length} other users.`);
 
-    // Clear existing requests for the super user to avoid duplicate key errors
+    // Remove the super user's old records so they can be created again without duplicates
     await ConnectionRequest.deleteMany({
-      $or: [
-        { fromUserId: superUser._id },
-        { toUserId: superUser._id }
-      ]
+      $or: [{ fromUserId: superUser._id }, { toUserId: superUser._id }],
     });
-
     console.log("Cleared old connections for super user.");
 
-    // Create new accepted connections
-    const connectionRequests = allOtherUsers.map(user => {
-      return {
-        fromUserId: user._id,
-        toUserId: superUser._id,
-        status: "accepted"
-      };
-    });
+    const connectionRequests = allOtherUsers.map((user) => ({
+      fromUserId: user._id,
+      toUserId: superUser._id,
+      status: "accepted",
+    }));
 
-    // We use insertMany with ordered: false to skip duplicates if any exist unexpectedly
     if (connectionRequests.length > 0) {
       await ConnectionRequest.insertMany(connectionRequests, { ordered: false });
     }
 
-    console.log(`Successfully connected ${email} to ${connectionRequests.length} users with 'accepted' status.`);
+    console.log(`Connected ${email} to ${connectionRequests.length} users with 'accepted' status.`);
     process.exit(0);
-
   } catch (err) {
     console.error("Error creating super user connections:", err);
     process.exit(1);

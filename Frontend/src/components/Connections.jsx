@@ -87,6 +87,9 @@ const Connections = () => {
                                         </div>
                                     </div>
                                     <div className="card-actions justify-end mt-4">
+                                        <Link to={`/user/${connection._id}`}>
+                                            <button className="btn btn-outline btn-sm">View Profile</button>
+                                        </Link>
                                         <Link to={`/chat/${connection._id}`}>
                                             <button
                                                 className="btn btn-secondary btn-sm"
@@ -150,6 +153,9 @@ const Connections = () => {
                                         </div>
                                     </div>
                                     <div className="card-actions justify-end mt-4">
+                                        <Link to={`/user/${user._id}`}>
+                                            <button className="btn btn-outline btn-sm">View Profile</button>
+                                        </Link>
                                         <button
                                             className="btn btn-secondary btn-sm"
                                             onClick={() => sendConnectRequest(user._id)}

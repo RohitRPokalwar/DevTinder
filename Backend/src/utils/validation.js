@@ -1,3 +1,10 @@
+/**
+ * FILE: utils/validation.js
+ * SUMMARY: Checks data coming from the frontend before it is saved.
+ *  - validateSignUpData:   new account (names, email, strong typed password)
+ *  - validateEditProfileData: profile edit (allowed fields only, sensible sizes)
+ * Both throw an Error (or return false) so the route can reply with 400.
+ */
 const validator = require("validator");
 
 const validateSignUpData = (req) => {
@@ -15,7 +22,6 @@ const validateEditProfileData = (req) => {
   const allowedEditFields = [
     "firstName",
     "lastName",
-    "emailId",
     "photoUrl",
     "gender",
     "age",
@@ -26,7 +32,12 @@ const validateEditProfileData = (req) => {
   const isEditAllowed = Object.keys(req.body).every((field) =>
     allowedEditFields.includes(field)
   );
+  if(!isEditAllowed) return false;
 
+  //There are some Restrictions
+  if(req.body.about!==undefined && String(req.body.about).length>300){
+    throw new Error("About must be 300 characters or less");
+  }
   return isEditAllowed;
 };
 

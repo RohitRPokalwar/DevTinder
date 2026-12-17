@@ -1,3 +1,10 @@
+/**
+ * FILE: models/user.model.js
+ * SUMMARY: Describes one DevTinder user (name, email, password hash, skills,
+ * premium/admin flags, password-reset fields) and the rules for saving it.
+ * Also adds two helper methods: getJWT() makes a login token and
+ * validatePassword() checks a typed password against the saved hash.
+ */
 const mongoose = require("mongoose");
 const validator = require("validator");
 const jwt = require("jsonwebtoken");
@@ -26,14 +33,10 @@ const userSchema = new mongoose.Schema(
         }
       },
     },
+    //Here why to validate as this is Password
     password: {
       type: String,
       required: true,
-      validate(value) {
-        if (!validator.isStrongPassword(value)) {
-          throw new Error("Enter a Strong Password: " + value);
-        }
-      },
     },
     age: {
       type: Number,
@@ -90,10 +93,20 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+//Hide private fields from responses
+userSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    delete ret.password;
+    delete ret.passwordResetToken;
+    delete ret.passwordResetExpires;
+    return ret;
+  },
+});
+
 userSchema.methods.getJWT = async function () {
   const user = this;
 
-  const token = await jwt.sign({ _id: user._id }, "DEV@Tinder$790", {
+  const token = await jwt.sign({ _id: user._id }, process.env.JWT_SECRET, {
     expiresIn: "7d",
   });
 

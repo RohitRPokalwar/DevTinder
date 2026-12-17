@@ -9,6 +9,7 @@ import ForgotPassword from "./components/ForgotPassword"
 import ResetPassword from "./components/ResetPassword"
 import Admin from "./components/Admin"
 import Chat from "./components/Chat"
+import ProfileView from "./components/ProfileView"
 import {Provider} from "react-redux"
 import appStore from "./utils/appStore";
 function App(){
@@ -28,6 +29,7 @@ function App(){
           <Route path="reset-password/:token" element={<ResetPassword/>}/>
           <Route path="admin" element={<Admin/>}/>
           <Route path='/chat/:targetUserId' element={<Chat/>}/>
+          <Route path="user/:userId" element={<ProfileView/>}/>
       </Route>
     </Routes> 
     

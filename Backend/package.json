@@ -5,13 +5,15 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "nodemon src/app.js"
+    "dev": "nodemon src/app.js",
+    "seed": "node seedUsers.js",
+    "create-admin": "node createAdmin.js"
   },
   "keywords": [
     "nodejs",
     "javascript"
   ],
-  "author": "Akshay Saini",
+  "author": "Rohit",
   "license": "ISC",
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -1,29 +1,48 @@
+/**
+ * FILE: utils/emailService.js
+ * SUMMARY: Sends the app's emails through SMTP (settings come from .env):
+ *   password reset, "someone is interested", "request accepted", daily digest.
+ * Each sender first checks the admin switches (master switch + its own).
+ * All names and text go through esc() so nobody can inject HTML into an email.
+ */
 const nodemailer = require("nodemailer");
-const AdminSettings = require("../models/adminSettings");
+const AdminSettings = require("../models/adminSettings.model");
+const validator = require("validator");
+
+// Escape text before putting it inside HTML (stops fake links or tags in names)
+const esc = (value) => validator.escape(String(value ?? ""));
+
+// "Raj Kumar", without "undefined" when there is no last name
+const fullName = (u) => [u.firstName, u.lastName].filter(Boolean).join(" ");
+
+// SMTP port from .env as a number. Port 465 uses TLS from the start;
+// other ports (like 587) upgrade with STARTTLS.
+const smtpPort = Number(process.env.SMTP_PORT) || 587;
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
-  port: process.env.SMTP_PORT,
-  secure: false,
+  port: smtpPort,
+  secure: smtpPort === 465,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
 });
 
-const isEmailEnabled = async () => {
-  const settings = await AdminSettings.findOne();
-  return settings ? settings.emailEnabled : true;
-};
+// One place that reads the admin switches (everything is ON if no record exists yet)
+const getSettings = async () => (await AdminSettings.findOne()) || {};
 
+// Master switch
+const isEmailEnabled = async () => (await getSettings()).emailEnabled !== false;
+
+// The two other switches only count when the master switch is on too
 const isDailyDigestEnabled = async () => {
-  const settings = await AdminSettings.findOne();
-  return settings ? settings.dailyDigestEnabled : true;
+  const s = await getSettings();
+  return s.emailEnabled !== false && s.dailyDigestEnabled !== false;
 };
-
 const isConnectionNotificationsEnabled = async () => {
-  const settings = await AdminSettings.findOne();
-  return settings ? settings.connectionNotificationsEnabled : true;
+  const s = await getSettings();
+  return s.emailEnabled !== false && s.connectionNotificationsEnabled !== false;
 };
 
 const sendEmail = async ({ to, subject, html }) => {
@@ -50,7 +69,7 @@ const sendPasswordResetEmail = async (email, firstName, resetUrl) => {
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #e91e63;">DevTinder Password Reset</h2>
-        <p>Hi ${firstName},</p>
+        <p>Hi ${esc(firstName)},</p>
         <p>We received a request to reset your password. Click the button below to reset it:</p>
         <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background-color: #e91e63; color: white; text-decoration: none; border-radius: 5px; margin: 16px 0;">Reset Password</a>
         <p>This link will expire in 15 minutes.</p>
@@ -67,12 +86,12 @@ const sendConnectionRequestEmail = async (email, firstName, fromUser) => {
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
   return sendEmail({
     to: email,
-    subject: `DevTinder - ${fromUser.firstName} ${fromUser.lastName} is interested in you!`,
+    subject: `DevTinder - ${fullName(fromUser)} is interested in you!`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #e91e63;">New Connection Request</h2>
-        <p>Hi ${firstName},</p>
-        <p><strong>${fromUser.firstName} ${fromUser.lastName}</strong> has sent you a connection request on DevTinder!</p>
+        <p>Hi ${esc(firstName)},</p>
+        <p><strong>${esc(fullName(fromUser))}</strong> has sent you a connection request on DevTinder!</p>
         <p>Log in to view the request and decide whether to connect.</p>
         <a href="${frontendUrl}/requests" style="display: inline-block; padding: 12px 24px; background-color: #e91e63; color: white; text-decoration: none; border-radius: 5px; margin: 16px 0;">View Requests</a>
         <hr />
@@ -87,12 +106,12 @@ const sendConnectionAcceptedEmail = async (email, firstName, acceptedBy) => {
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
   return sendEmail({
     to: email,
-    subject: `DevTinder - ${acceptedBy.firstName} ${acceptedBy.lastName} accepted your request!`,
+    subject: `DevTinder - ${fullName(acceptedBy)} accepted your request!`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #4caf50;">Connection Accepted!</h2>
-        <p>Hi ${firstName},</p>
-        <p><strong>${acceptedBy.firstName} ${acceptedBy.lastName}</strong> has accepted your connection request on DevTinder!</p>
+        <p>Hi ${esc(firstName)},</p>
+        <p><strong>${esc(fullName(acceptedBy))}</strong> has accepted your connection request on DevTinder!</p>
         <p>You are now connected. Start a conversation!</p>
         <a href="${frontendUrl}/connections" style="display: inline-block; padding: 12px 24px; background-color: #4caf50; color: white; text-decoration: none; border-radius: 5px; margin: 16px 0;">View Connections</a>
         <hr />
@@ -106,7 +125,7 @@ const sendDailyDigestEmail = async (email, firstName, pendingCount, newMatches) 
   if (!(await isDailyDigestEnabled())) return;
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
   const matchListHtml = newMatches.length
-    ? newMatches.map((m) => `<li style="padding: 6px 0;"><strong>${m.firstName} ${m.lastName}</strong> - ${m.about || "Dev looking for a match"}</li>`).join("")
+    ? newMatches.map((m) => `<li style="padding: 6px 0;"><strong>${esc(fullName(m))}</strong> - ${esc(m.about || "Dev looking for a match")}</li>`).join("")
     : "<li>No new matches today</li>";
 
   return sendEmail({
@@ -115,7 +134,7 @@ const sendDailyDigestEmail = async (email, firstName, pendingCount, newMatches) 
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #e91e63;">Daily Digest</h2>
-        <p>Hi ${firstName},</p>
+        <p>Hi ${esc(firstName)},</p>
         <p>Here's your DevTinder summary for today:</p>
 
         <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
@@ -130,7 +149,7 @@ const sendDailyDigestEmail = async (email, firstName, pendingCount, newMatches) 
         </ul>
         ` : ""}
 
-        <a href="${frontendUrl}/feed" style="display: inline-block; padding: 12px 24px; background-color: #e91e63; color: white; text-decoration: none; border-radius: 5px; margin: 16px 0;">Explore Devs</a>
+        <a href="${frontendUrl}/" style="display: inline-block; padding: 12px 24px; background-color: #e91e63; color: white; text-decoration: none; border-radius: 5px; margin: 16px 0;">Explore Devs</a>
         <hr />
         <p style="color: #888; font-size: 12px;">DevTinder - Find your perfect dev match</p>
       </div>

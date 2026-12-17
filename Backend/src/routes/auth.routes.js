@@ -3,9 +3,9 @@ const crypto = require("crypto");
 const authRouter = express.Router();
 
 const { validateSignUpData } = require("../utils/validation");
-const User = require("../models/user");
+const User = require("../models/user.model");
 const bcrypt = require("bcrypt");
-const { userAuth } = require("../middlewares/auth");
+const { userAuth } = require("../middlewares/auth.middleware");
 const { sendPasswordResetEmail } = require("../utils/emailService");
 const validator = require("validator");
 
@@ -17,8 +17,8 @@ authRouter.post("/signup", async (req, res) => {
     const { firstName, lastName, emailId, password } = req.body;
 
     // Encrypt the password
-    const passwordHash = await bcrypt.hash(password, 10);
-    console.log(passwordHash);
+    const passwordHash = await bcrypt.hash(password, 12);
+    // console.log(passwordHash);
 
     //   Creating a new instance of the User model
     const user = new User({
@@ -81,7 +81,11 @@ authRouter.post("/logout", userAuth, (req, res) => {
 authRouter.post("/forgot-password", async (req, res) => {
   try {
     const { emailId } = req.body;
-    const user = await User.findOne({ emailId });
+    if (typeof emailId !== "string") {
+      return res.status(400).send("ERROR : Email is required");
+    }
+
+    const user = await User.findOne({ emailId: emailId.trim().toLowerCase() });
     if (!user) {
       throw new Error("No account found with this email");
     }
@@ -124,7 +128,7 @@ authRouter.post("/reset-password/:token", async (req, res) => {
       throw new Error("Token is invalid or has expired");
     }
 
-    if (!validator.isStrongPassword(password)) {
+    if (typeof password !=="string" || !validator.isStrongPassword(password)) {
       throw new Error("Please enter a strong password");
     }
 
