@@ -25,7 +25,8 @@ const transporter = nodemailer.createTransport({
   secure: smtpPort === 465,
   auth: {
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    // Google shows app passwords with spaces; they must be sent without
+    pass: (process.env.SMTP_PASS || "").replace(/\s/g, ""),
   },
 });
 

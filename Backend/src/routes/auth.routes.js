@@ -9,6 +9,17 @@ const { userAuth } = require("../middlewares/auth.middleware");
 const { sendPasswordResetEmail } = require("../utils/emailService");
 const validator = require("validator");
 
+// One set of cookie rules for signup, login and logout (same lifetime as the 7-day token).
+// httpOnly: page scripts cannot read it. secure: HTTPS only (always in production).
+// sameSite: "lax" for one site; set COOKIE_SAMESITE=none if the frontend is on another domain.
+const sameSite = process.env.COOKIE_SAMESITE || "lax";
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production" || sameSite === "none",
+  sameSite,
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+};
+
 authRouter.post("/signup", async (req, res) => {
   try {
     // Validation of data
@@ -31,12 +42,14 @@ authRouter.post("/signup", async (req, res) => {
     const savedUser = await user.save();
     const token = await savedUser.getJWT();
 
-    res.cookie("token", token, {
-      expires: new Date(Date.now() + 8 * 3600000),
-    });
+    res.cookie("token", token, cookieOptions);
 
     res.json({ message: "User Added successfully!", data: savedUser });
   } catch (err) {
+    // 11000 = the unique index on emailId rejected a duplicate
+    if (err.code === 11000) {
+      return res.status(400).send("ERROR : An account with this email already exists");
+    }
     res.status(400).send("ERROR : " + err.message);
   }
 });
@@ -45,7 +58,12 @@ authRouter.post("/login", async (req, res) => {
   try {
     const { emailId, password } = req.body;
 
-    const user = await User.findOne({ emailId: emailId });
+    // Both must be plain text (an object like {"$ne": null} must never reach the query)
+    if (typeof emailId !== "string" || typeof password !== "string") {
+      throw new Error("Invalid credentials");
+    }
+
+    const user = await User.findOne({ emailId: emailId.trim().toLowerCase() });
     if (!user) {
       throw new Error("Invalid credentials");
     }
@@ -54,9 +72,7 @@ authRouter.post("/login", async (req, res) => {
     if (isPasswordValid) {
       const token = await user.getJWT();
 
-      res.cookie("token", token, {
-        expires: new Date(Date.now() + 8 * 3600000),
-      });
+      res.cookie("token", token, cookieOptions);
       res.send(user);
     } else {
       throw new Error("Invalid credentials");
@@ -66,12 +82,11 @@ authRouter.post("/login", async (req, res) => {
   }
 });
 
-authRouter.post("/logout", userAuth, (req, res) => {
+// No userAuth here: logging out must work even when the session already expired
+authRouter.post("/logout", (req, res) => {
   try {
-    // res.clearCookie("token");
-    res.cookie("token", "", {
-      expires: new Date(0),
-    });
+    // The options must match the ones used when the cookie was set
+    res.clearCookie("token", cookieOptions);
     res.send("User logged out successfully!");
   } catch (err) {
     res.status(400).send("ERROR : " + err.message);
@@ -85,9 +100,12 @@ authRouter.post("/forgot-password", async (req, res) => {
       return res.status(400).send("ERROR : Email is required");
     }
 
+    // Same reply whether or not the account exists, so nobody can test which emails are registered
+    const reply = { message: "If that email is registered, a reset link has been sent" };
+
     const user = await User.findOne({ emailId: emailId.trim().toLowerCase() });
     if (!user) {
-      throw new Error("No account found with this email");
+      return res.json(reply);
     }
 
     const resetToken = crypto.randomBytes(32).toString("hex");
@@ -101,9 +119,14 @@ authRouter.post("/forgot-password", async (req, res) => {
     const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
     const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
-    await sendPasswordResetEmail(user.emailId, user.firstName, resetUrl);
+    // A mail failure is logged, not shown (showing it would reveal that the account exists)
+    try {
+      await sendPasswordResetEmail(user.emailId, user.firstName, resetUrl);
+    } catch (mailErr) {
+      console.error("Password reset email failed:", mailErr.message);
+    }
 
-    res.json({ message: "Password reset email sent successfully" });
+    res.json(reply);
   } catch (err) {
     res.status(400).send("ERROR : " + err.message);
   }

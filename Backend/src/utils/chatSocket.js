@@ -30,7 +30,11 @@ const readCookie = (header = "", name) => {
 
 const initializeSocket = (server) => {
   // Who may open a chat connection: the local frontend and FRONTEND_URL from .env
-  const allowedOrigins = ["http://localhost:5173", process.env.FRONTEND_URL].filter(Boolean);
+  const allowedOrigins = [
+    "http://localhost:5173",
+    process.env.FRONTEND_URL,
+    ...(process.env.CORS_ORIGINS || "").split(","),
+  ].map((o) => (o || "").trim().replace(/\/$/, "")).filter(Boolean);
 
   const io = socketIO(server, {
     cors: {

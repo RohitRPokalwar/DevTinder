@@ -15,7 +15,8 @@ const userSchema = new mongoose.Schema(
     firstName: {
       type: String,
       required: true,
-      minLength: 4,
+      trim: true,
+      minLength: 2,
       maxLength: 50,
     },
     lastName: {
@@ -127,6 +128,4 @@ userSchema.methods.validatePassword = async function (passwordInputByUser) {
 
 
 
-//If there is Search with First Name  , Last Name we use Compound Index
-userSchema.index({ firstName: 1, lastName: 1 });
 module.exports = mongoose.model("UserDevTinder", userSchema);
