@@ -3,3 +3,6 @@ node_modules/
 dist/
 build/
 .DS_Store
+
+# Private phase-wise planning notes
+Phase-Wise-Changes/
