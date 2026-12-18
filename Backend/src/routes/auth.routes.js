@@ -13,6 +13,8 @@ const validator = require("validator");
 // httpOnly: page scripts cannot read it. secure: HTTPS only (always in production).
 // sameSite: "lax" for one site; set COOKIE_SAMESITE=none if the frontend is on another domain.
 const sameSite = process.env.COOKIE_SAMESITE || "lax";
+// How slow the password hashing is (higher = safer but slower). Used by signup AND password reset.
+const BCRYPT_ROUNDS = 12;
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production" || sameSite === "none",
@@ -28,7 +30,7 @@ authRouter.post("/signup", async (req, res) => {
     const { firstName, lastName, emailId, password } = req.body;
 
     // Encrypt the password
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     // console.log(passwordHash);
 
     //   Creating a new instance of the User model
@@ -155,7 +157,7 @@ authRouter.post("/reset-password/:token", async (req, res) => {
       throw new Error("Please enter a strong password");
     }
 
-    user.password = await bcrypt.hash(password, 10);
+    user.password = await bcrypt.hash(password, BCRYPT_ROUNDS);
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
     await user.save({ validateBeforeSave: false });

@@ -77,6 +77,20 @@ const userSchema = new mongoose.Schema(
     },
     skills: {
       type: [String],
+      // Trim, drop empty ones and repeats (React / react count once, first spelling kept)
+      set: (list) => {
+        if (!Array.isArray(list)) return list;
+        const seen = new Set();
+        return list
+          .map((s) => (typeof s === "string" ? s.trim() : s))
+          .filter((s) => {
+            if (typeof s !== "string" || s === "") return false;
+            const key = s.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+      },
     },
     passwordResetToken: {
       type: String,

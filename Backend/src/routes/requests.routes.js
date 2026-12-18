@@ -107,10 +107,10 @@ connectionRouter.post("/request/review/:status/:requestId", userAuth, async (req
         await connectionAllowed.save();
 
         if (status === "accepted") {
+          // The accepter is the logged-in user (req.user), so only the sender needs one lookup
           const fromUser = await UserDevTinder.findById(connectionAllowed.fromUserId);
-          const toUser = await UserDevTinder.findById(connectionAllowed.toUserId);
-          if (fromUser && toUser) {
-            sendConnectionAcceptedEmail(fromUser.emailId, fromUser.firstName, toUser).catch((err) =>
+          if (fromUser) {
+            sendConnectionAcceptedEmail(fromUser.emailId, fromUser.firstName, req.user).catch((err) =>
               console.error("Failed to send connection accepted email:", err.message)
             );
           }

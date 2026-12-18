@@ -187,23 +187,24 @@ userRouter.get("/user/feed" , userAuth , async (req , res)=>{
             ],
         }).select("firstName lastName isPremium photoUrl skills about");
 
+        // My skills as a Set, built ONCE (not again for every candidate user)
+        const mySkills = new Set((loggedInUser.skills || []).map(s => s.toLowerCase()));
+
         // Scoring algorithm: 10 points for every matching skill
-        const calculateScore = (user1, user2) => {
+        const calculateScore = (candidate) => {
             let score = 0;
-            const user1Skills = new Set((user1.skills || []).map(s => s.toLowerCase()));
-            const user2Skills = (user2.skills || []).map(s => s.toLowerCase());
-            
-            user2Skills.forEach(skill => {
-                if(user1Skills.has(skill)) score += 10; // High weight for matching skill
+            // Set removes repeats, so listing "React" twice cannot score twice
+            new Set((candidate.skills || []).map(s => s.toLowerCase())).forEach(skill => {
+                if(mySkills.has(skill)) score += 10; // High weight for matching skill
             });
-            if (user2.isPremium) score += 5; // Slight boost for premium users
-            
+            if (candidate.isPremium) score += 5; // Slight boost for premium users
+
             return score;
         };
 
         // Priority Queue (Max-Heap) based on compatibility score.
         // Equal scores: the newer account (bigger id) comes first, so the order is always the same.
-        const scored = users.map(user => ({ user, score: calculateScore(loggedInUser, user) }));
+        const scored = users.map(user => ({ user, score: calculateScore(user) }));
         const pq = PriorityQueue.fromArray(scored, (a, b) =>
             a.score > b.score ||
             (a.score === b.score && String(a.user._id) > String(b.user._id))

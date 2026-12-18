@@ -67,6 +67,24 @@ app.use("/api", userRouter);
 app.use("/api", adminRouter);
 app.use("/api", chatRouter);
 
+// Unknown /api address -> a short text reply (same "ERROR : ..." style as the routes)
+app.use("/api", (req, res) => {
+    res.status(404).send("ERROR : Route not found");
+});
+
+// Last safety net: anything thrown outside a route's own try/catch lands here.
+// It never shows a stack trace to the visitor; the details go to the server log.
+app.use((err, req, res, next) => {
+    if (err.type === "entity.parse.failed") {
+        return res.status(400).send("ERROR : Invalid JSON body");
+    }
+    if (err.type === "entity.too.large") {
+        return res.status(413).send("ERROR : Request body too large");
+    }
+    console.error("Unhandled error:", err.message);
+    res.status(err.status || 500).send("ERROR : Something went wrong");
+});
+
 // Wrap Express in an HTTP server so chat (Socket.io) shares the same port
 const server = http.createServer(app);
 initalizeSocket(server);
