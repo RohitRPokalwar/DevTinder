@@ -158,6 +158,25 @@ const sendDailyDigestEmail = async (email, firstName, pendingCount, newMatches) 
   });
 };
 
+const sendVerificationEmail = async (email, firstName, verifyUrl) => {
+  return sendEmail({
+    to: email,
+    subject: "DevTinder - Email Verification",
+    html: `
+       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #e91e63;">DevTinder Email Verification</h2>
+        <p>Hi ${esc(firstName)},</p>
+        <p>Please verify your email address by clicking the button below:</p>
+        <a href="${esc(verifyUrl)}" style="display: inline-block; padding: 12px 24px; background-color: #e91e63; color: white; text-decoration: none; border-radius: 5px; margin: 16px 0;">Verify Email</a>
+        <p>This link will expire in 15 minutes.</p>
+        <p>If you didn't create this account, please ignore this email.</p>
+        <hr />
+        <p style="color: #888; font-size: 12px;">DevTinder - Find your perfect dev match</p>
+      </div>
+    `,
+  });
+};
+
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
@@ -167,4 +186,5 @@ module.exports = {
   isEmailEnabled,
   isDailyDigestEnabled,
   isConnectionNotificationsEnabled,
+  sendVerificationEmail,
 };

@@ -97,6 +97,9 @@ const userSchema = new mongoose.Schema(
     passwordResetToken: {
       type: String,
     },
+    isEmailVerified:    { type: Boolean, default: false },
+    emailVerifyToken:   { type: String },
+    emailVerifyExpires: { type: Date },
     passwordResetExpires: {
       type: Date,
     },
@@ -116,6 +119,8 @@ userSchema.set("toJSON", {
     delete ret.password;
     delete ret.passwordResetToken;
     delete ret.passwordResetExpires;
+    delete ret.emailVerifyToken;
+    delete ret.emailVerifyExpires;
     return ret;
   },
 });

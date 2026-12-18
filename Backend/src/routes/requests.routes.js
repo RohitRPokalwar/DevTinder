@@ -20,6 +20,9 @@ connectionRouter.post("/request/send/:status/:toUserId", userAuth, async (req, r
         const fromUserId = fromUser._id;
         const { status, toUserId } = req.params;
 
+        if(!fromUser.isEmailVerified){
+            throw new Error("Please verify your email first.");
+        }
         // 1. Only these two statuses can be sent
         if (!["interested", "ignore"].includes(status)) {
             throw new Error("Invalid status. Please provide either 'interested' or 'ignore'.");

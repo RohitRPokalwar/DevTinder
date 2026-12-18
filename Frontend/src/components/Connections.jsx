@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { addConnections, removeConnection } from '../utils/connectionSlice';
 import { Link } from 'react-router-dom';
+import ReportUser from './ReportUser';
 
 const Connections = () => {
     const dispatch = useDispatch();
@@ -154,6 +155,7 @@ const Connections = () => {
                                     <div className="card-actions justify-end mt-4">
                                         <button className="btn btn-ghost btn-sm" onClick={() => unmatch(connection._id)}>Unmatch</button>
                                         <button className="btn btn-ghost btn-sm text-error" onClick={() => blockUser(connection._id)}>Block</button>
+                                        <ReportUser userId={connection._id} />
                                         <Link to={`/user/${connection._id}`}>
                                             <button className="btn btn-outline btn-sm">View Profile</button>
                                         </Link>

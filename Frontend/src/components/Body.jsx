@@ -8,7 +8,7 @@ import { useEffect } from "react";
 
 const PUBLIC_ROUTES = ["/login", "/forgot-password"];
 const isPublicRoute = (pathname) =>
-  PUBLIC_ROUTES.includes(pathname) || pathname.startsWith("/reset-password/");
+  PUBLIC_ROUTES.includes(pathname) || pathname.startsWith("/reset-password/") || pathname.startsWith("/verify-email/");
 
 function Body() {
   const dispatch=useDispatch();

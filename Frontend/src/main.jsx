@@ -15,7 +15,7 @@ axios.interceptors.response.use(
   (response) => response,
   (error) => {
     const path = window.location.pathname
-    const isPublic = PUBLIC_PAGES.includes(path) || path.startsWith('/reset-password/')
+    const isPublic = PUBLIC_PAGES.includes(path) || path.startsWith('/reset-password/') || path.startsWith('/verify-email/');
     if (error.response?.status === 401 && !isPublic) {
       window.location.assign('/login')
     }

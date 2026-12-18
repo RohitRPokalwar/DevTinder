@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import ReportUser from "./ReportUser";
 import { useSelector } from "react-redux";
 import { createSocketConnection } from "../utils/socketClient";
 
@@ -23,6 +24,7 @@ const ChatRoom = ({ targetUserId }) => {
     const [target, setTarget] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
     const [peerTyping, setPeerTyping] = useState(false);
+    const navigate = useNavigate();
     const socketRef = useRef(null);
     const bottomRef = useRef(null);
     const iAmTypingRef = useRef(false);      // have I told the other person I am typing?
@@ -39,10 +41,15 @@ const ChatRoom = ({ targetUserId }) => {
         axios
             .get(`/api/chat/${targetUserId}`, { withCredentials: true })
             .then((res) => setMessages((prev) => mergeMessages(prev, res.data)))
-            .catch((err) =>
-                setErrorMessage(String(err.response?.data || "Could not load the chat"))
-            );
-    }, [targetUserId]);
+            .catch((err) => {
+                // The server said no (not connected, unmatched or blocked): leave this page
+                if (err.response) {
+                    navigate("/connections", { replace: true });
+                    return;
+                }
+                setErrorMessage(String(err.response?.data || "Could not load the chat"));
+            });
+    }, [targetUserId, navigate]);
 
     // 2. One socket connection for this chat
     useEffect(() => {
@@ -120,6 +127,17 @@ const ChatRoom = ({ targetUserId }) => {
     // The last message I sent, to show "Seen" under it
     const lastMineId = [...messages].reverse().find((m) => m.senderId === userId)?._id;
 
+    // Block this person, then leave the chat (the server also closes the connection)
+    const blockPerson = async () => {
+        if (!window.confirm("Block this person? You will not see each other any more.")) return;
+        try {
+            await axios.post(`/api/block/${targetUserId}`);
+            navigate("/connections");
+        } catch (err) {
+            setErrorMessage(String(err.response?.data || "Could not block").replace(/^ERROR\s*:\s*/, ""));
+        }
+    };
+
     return (
         <div className="w-full max-w-2xl mx-auto border border-gray-600 my-5 h-[70vh] flex flex-col">
             <div className="p-4 border-b border-gray-600 flex items-center gap-3">
@@ -138,6 +156,13 @@ const ChatRoom = ({ targetUserId }) => {
                         {peerTyping ? "typing…" : isOnline ? <span className="text-green-500">● Online</span> : "Offline"}
                     </p>
                 </div>
+                <Link to={`/user/${targetUserId}`} className="btn btn-ghost btn-sm">
+                    Profile
+                </Link>
+                <ReportUser userId={targetUserId} />
+                <button className="btn btn-ghost btn-sm text-error" onClick={blockPerson}>
+                    Block
+                </button>
                 <Link to="/connections" className="btn btn-ghost btn-sm">
                     Connections
                 </Link>

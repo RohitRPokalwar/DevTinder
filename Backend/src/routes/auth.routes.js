@@ -6,7 +6,7 @@ const { validateSignUpData } = require("../utils/validation");
 const User = require("../models/user.model");
 const bcrypt = require("bcrypt");
 const { userAuth } = require("../middlewares/auth.middleware");
-const { sendPasswordResetEmail } = require("../utils/emailService");
+const { sendPasswordResetEmail, sendVerificationEmail } = require("../utils/emailService");
 const validator = require("validator");
 
 // One set of cookie rules for signup, login and logout (same lifetime as the 7-day token).
@@ -15,12 +15,32 @@ const validator = require("validator");
 const sameSite = process.env.COOKIE_SAMESITE || "lax";
 // How slow the password hashing is (higher = safer but slower). Used by signup AND password reset.
 const BCRYPT_ROUNDS = 12;
+//Verification links will be work for 15min
+// A verification link works for 15Min; "resend" is allowed once per minute
+const VERIFY_TTL_MS = 15 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production" || sameSite === "none",
   sameSite,
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
+
+const setVerifyToken=(user)=>{
+  const rawToken=crypto.randomBytes(32).toString("hex");
+  user.emailVerifyToken=crypto.createHash("sha256").update(rawToken).digest("hex");
+  user.emailVerifyExpires=Date.now()+VERIFY_TTL_MS;
+  return rawToken;
+}
+
+
+const sendVerifyLink=(user , rawToken)=>{
+  const frontendUrl=process.env.FRONTEND_URL || "http://localhost:5173";
+  const verifyUrl=`${frontendUrl}/verify-email/${rawToken}`;
+  if (process.env.NODE_ENV !== "production") console.log("Verify link:", verifyUrl);
+  return sendVerificationEmail(user.emailId , user.firstName, verifyUrl);
+}
 
 authRouter.post("/signup", async (req, res) => {
   try {
@@ -41,8 +61,15 @@ authRouter.post("/signup", async (req, res) => {
       password: passwordHash,
     });
 
+    const rawToken=setVerifyToken(user);
     const savedUser = await user.save();
     const token = await savedUser.getJWT();
+
+    try{
+      await sendVerifyLink(savedUser , rawToken);
+    }catch(mailErr){
+      console.error("Verification email failed:" , mailErr.message);
+    }
 
     res.cookie("token", token, cookieOptions);
 
@@ -163,6 +190,56 @@ authRouter.post("/reset-password/:token", async (req, res) => {
     await user.save({ validateBeforeSave: false });
 
     res.json({ message: "Password reset successful" });
+  } catch (err) {
+    res.status(400).send("ERROR : " + err.message);
+  }
+});
+
+authRouter.post("/verify-email/:token" , async(req , res)=>{
+  try{
+    const hashedToken=crypto.createHash("sha256").update(req.params.token).digest("hex");
+    const user= await User.findOne({
+      emailVerifyToken:hashedToken,
+      emailVerifyExpires:{$gt:Date.now()},
+    })
+    if(!user){
+      throw new Error("This link is invalid or expired");
+    }
+
+    user.isEmailVerified=true;
+    user.emailVerifyToken=undefined;
+    user.emailVerifyExpires=undefined;
+    await user.save({validateBeforeSave:false});
+
+    res.json({message:"Email Verified. You can now send requests"})
+  }catch(err){
+    res.status(400).send("ERROR : "+ err.message);
+  }
+});
+
+authRouter.post("/resend-verification", userAuth, async (req, res) => {
+  try {
+    const user = req.user;                  // userAuth already loaded the full user
+    if (user.isEmailVerified) {
+      return res.status(400).send("ERROR : Your email is already verified");
+    }
+
+    // Cool-down: the old token was made when expires = now + 15, so
+    if (user.emailVerifyExpires && user.emailVerifyExpires.getTime() - Date.now() > VERIFY_TTL_MS - RESEND_COOLDOWN_MS) {
+      return res.status(429).send("ERROR : Please wait a minute before asking again");
+    }
+
+    const rawToken = setVerifyToken(user);  // a new token replaces the old one
+    await user.save({ validateBeforeSave: false });
+
+    try {
+      await sendVerifyLink(user, rawToken);
+    } catch (mailErr) {
+      console.error("Verification email failed:", mailErr.message);
+      return res.status(500).send("ERROR : Could not send the email. Try again later");
+    }
+
+    res.json({ message: "Verification email sent" });
   } catch (err) {
     res.status(400).send("ERROR : " + err.message);
   }

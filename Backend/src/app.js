@@ -52,7 +52,7 @@ const authLimiter = rateLimit({
     legacyHeaders: false,
     message: "ERROR : Too many attempts, please try again in a few minutes",
 });
-app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password"], authLimiter);
+app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password" , "/api/verify-email" , "/api/resend-verification"], authLimiter);
 
 // Uploads and reports: max 30 per 15 minutes per IP
 const actionLimiter = rateLimit({

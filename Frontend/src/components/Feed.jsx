@@ -3,11 +3,15 @@ import { useDispatch, useSelector } from 'react-redux';
 import { addFeed, removeFeed, restoreFeed } from '../utils/feedSlice';
 import { useEffect, useState } from 'react';
 import UserCard from './UserCard';
-import ReportUser from './ReportUser';
 
 function Feed() {
   const feed=useSelector((store)=>store.feed)
   const dispatch=useDispatch();
+  const user=useSelector((store)=>store.user)
+
+  // Email-verification banner: result text of "Resend" and a busy flag
+  const [resendMsg, setResendMsg] = useState("");
+  const [resending, setResending] = useState(false);
 
   // Filter boxes (what the person typed) and the filters that are active now
   const [form, setForm] = useState({ skills: "", minAge: "", maxAge: "" });
@@ -57,6 +61,12 @@ function Feed() {
         withCredentials: true,
       });
     } catch (err) {
+      // Unverified email: the server refused, so keep the card and say why
+      const text = String(err.response?.data || "");
+      if (text.includes("verify your email")) {
+        setMessage(text.replace(/^ERROR\s*:\s*/, ""));
+        return;
+      }
       console.error(err);
     }
     dispatch(removeFeed());
@@ -64,15 +74,17 @@ function Feed() {
     if (feed && feed.length <= 1) getFeed();
   };
 
-  // Block the person on top: remove the card and tell the server
-  const blockCurrent = async (userId) => {
-    if (!window.confirm("Block this person? You will not see each other any more.")) return;
+  // Ask the server to email a new verification link (it allows one per minute)
+  const resendVerification = async () => {
+    setResending(true);
     try {
-      await axios.post(`/api/block/${userId}`);
+      const res = await axios.post("/api/resend-verification");
+      setResendMsg(res.data.message);
     } catch (err) {
-      console.error(err);
+      setResendMsg(String(err.response?.data || "Could not send the email").replace(/^ERROR\s*:\s*/, ""));
+    } finally {
+      setResending(false);
     }
-    dispatch(removeFeed());
   };
 
   // First load: the default feed (no filters)
@@ -84,6 +96,17 @@ function Feed() {
 
   return (
     <div className="flex flex-col items-center gap-4 py-4 min-h-[80vh]">
+      {/* Shown only when the server says the email is not verified (=== false, not just falsy) */}
+      {user && user.isEmailVerified === false && (
+        <div className="alert alert-warning max-w-xl">
+          <span>Please verify your email to send requests. Check your inbox.</span>
+          <button className="btn btn-sm" onClick={resendVerification} disabled={resending}>
+            {resending ? "Sending..." : "Resend email"}
+          </button>
+          {resendMsg && <span className="text-sm">{resendMsg}</span>}
+        </div>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap items-end justify-center gap-2">
         <input
@@ -113,12 +136,6 @@ function Feed() {
       {feed && feed.length > 0 ? (
         <div className="flex flex-col items-center gap-3">
           <UserCard user={feed[0]} sendRequest={sendRequest} />
-          <div className="flex gap-2">
-            <ReportUser userId={feed[0]._id} />
-            <button className="btn btn-outline btn-error btn-sm" onClick={() => blockCurrent(feed[0]._id)}>
-              Block
-            </button>
-          </div>
         </div>
       ) : (
         <h1 className="text-3xl font-bold">No New Users Found</h1>
