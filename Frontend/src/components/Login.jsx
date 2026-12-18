@@ -14,6 +14,43 @@ function Login() {
   const dispatch=useDispatch();
 const navigate=useNavigate();
 
+  // "Verify your email" popup shown right after a successful signup
+  const [showVerify, setShowVerify] = useState(false);
+  const [resendMsg, setResendMsg] = useState("");
+  const [resending, setResending] = useState(false);
+
+  // "I verified it": ask the server for the latest status and continue only if it is verified
+  const [checking, setChecking] = useState(false);
+  const checkVerified = async () => {
+    setChecking(true);
+    setResendMsg("");
+    try {
+      const res = await axios.get("/api/profile/view");
+      if (res.data.isEmailVerified) {
+        window.location.assign("/");   // full reload so the app loads the fresh status
+      } else {
+        setResendMsg("Not verified yet. Open the link in your email, then try again.");
+      }
+    } catch {
+      setResendMsg("Could not check right now. Please try again.");
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  // Ask the server for a new verification email (one per minute)
+  const resendVerification = async () => {
+    setResending(true);
+    try {
+      const res = await axios.post("/api/resend-verification");
+      setResendMsg(res.data.message);
+    } catch (err) {
+      setResendMsg(String(err.response?.data || "Could not send the email").replace(/^ERROR\s*:\s*/, ""));
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleLogin = async () => {
     try {
       const res = await axios.post(
@@ -52,9 +89,8 @@ const navigate=useNavigate();
       );
 
       console.log(res.data);
-      alert("Signup Successful!");
       dispatch(addUser(res.data.data));
-      return navigate("/profile");
+      setShowVerify(true);   // the popup buttons decide where to go next
     } catch (err) {
       setError(err.response?.data || "Signup Failed");
     }
@@ -155,6 +191,30 @@ const navigate=useNavigate();
           )}
         </div>
       </div>
+
+      {showVerify && (
+        <dialog className="modal modal-open">
+          <div className="modal-box">
+            <h3 className="font-bold text-lg">Verify your email</h3>
+            <p className="py-3">
+              Account created! We sent a verification link to your email. Verify now to send
+              requests, or do it later from the banner on the feed.
+            </p>
+            {resendMsg && <p className="text-sm opacity-80">{resendMsg}</p>}
+            <div className="modal-action">
+              <button className="btn btn-ghost" onClick={resendVerification} disabled={resending}>
+                {resending ? "Sending..." : "Resend email"}
+              </button>
+              <button className="btn btn-ghost" onClick={() => navigate("/profile")}>
+                Later
+              </button>
+              <button className="btn btn-primary" onClick={checkVerified} disabled={checking}>
+                {checking ? "Checking..." : "I verified it"}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
     </div>
   );
 }
