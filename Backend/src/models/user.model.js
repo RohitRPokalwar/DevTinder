@@ -66,7 +66,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "https://geographyandyou.com/images/user-profile.png",
       validate(value) {
-        if (!validator.isURL(value)) {
+        // Either a normal web address, or a photo uploaded to this server (/api/uploads/<id>-<random>.jpg)
+        const isUpload = /^\/api\/uploads\/[a-f0-9]{24}-[a-f0-9]{16}\.(jpg|png|webp)$/.test(value);
+        if (!isUpload && !validator.isURL(value)) {
           throw new Error("Invalid Photo URL: " + value);
         }
       },

@@ -1,13 +1,39 @@
 import axios from 'axios';
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router';
 import { removeUser } from '../utils/userSlice';
+import { createSocketConnection } from '../utils/socketClient';
+import { setUnread, setOnline, setPresence, resetChatStatus } from '../utils/chatStatusSlice';
 
 const Navbar = () => {
   const user = useSelector((store) => store.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const unreadTotal = useSelector((store) => store.chatStatus.unread.total);
+
+  // One socket for the whole app while logged in: it keeps the unread badge and the
+  // online dots up to date, even when the chat page is closed.
+  useEffect(() => {
+    if (!user?._id) return;
+    const socket = createSocketConnection();
+    const refreshUnread = () =>
+      axios.get("/api/chat/unread").then((res) => dispatch(setUnread(res.data))).catch(() => {});
+    const refreshOnline = () =>
+      axios.get("/api/chat/online").then((res) => dispatch(setOnline(res.data))).catch(() => {});
+
+    socket.on("connect", () => {
+      refreshUnread();
+      refreshOnline();
+    });
+    socket.on("unreadChanged", refreshUnread);
+    socket.on("presence", (p) => dispatch(setPresence(p)));
+
+    return () => {
+      socket.disconnect();
+      dispatch(resetChatStatus());
+    };
+  }, [user?._id, dispatch]);
 
   const handleLogOut = async () => {
     try {
@@ -29,7 +55,10 @@ const Navbar = () => {
       <div className="flex gap-2">
         {user && <div className="dropdown dropdown-end flex ">
           <p>Welcome , {user.firstName}</p>
-          <div tabIndex={0} role="button" className="btn btn-ghost btn-circle avatar">
+          <div tabIndex={0} role="button" className={`btn btn-ghost btn-circle avatar ${unreadTotal > 0 ? "indicator" : ""}`}>
+            {unreadTotal > 0 && (
+              <span className="indicator-item badge badge-secondary badge-sm">{unreadTotal > 99 ? "99+" : unreadTotal}</span>
+            )}
             <div className="w-10 rounded-full">
               <img
                 alt="User Photo"
@@ -48,6 +77,7 @@ const Navbar = () => {
             <li>
               <Link to="/connections" className="justify-between">
                 Connections
+                {unreadTotal > 0 && <span className="badge badge-secondary badge-sm">{unreadTotal} new</span>}
               </Link>
             </li>
             <li>

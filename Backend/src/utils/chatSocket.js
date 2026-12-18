@@ -6,18 +6,29 @@
  *  - joinRoom: allowed only if the two users have an accepted connection.
  *  - sendMessage: the text is checked, saved in MongoDB (Message model), then sent
  *    to everyone in the room (both people).
- *  - Events the browser can send: "joinRoom", "sendMessage".
- *  - Events the server sends: "receiveMessage", "chatError".
+ *  - markRead: the other person's messages in an open chat become "read".
+ *  - typing: "X is typing" is passed to the other person (nothing is saved).
+ *  - Presence: every user is online while at least one browser tab is connected;
+ *    only their connections are told when that changes.
+ *  - Every connection also joins a private room "user:<id>" for personal notices.
+ *  - Events the browser can send: "joinRoom", "sendMessage", "markRead", "typing".
+ *  - Events the server sends: "receiveMessage", "chatError", "typing",
+ *    "messagesRead", "unreadChanged", "presence".
  */
 const socketIO = require("socket.io");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const User = require("../models/user.model");
 const Message = require("../models/message.model");
-const { getRoomId, areConnected } = require("./chatHelpers");
+const { getRoomId, areConnected, getConnectedIds } = require("./chatHelpers");
 
 const MAX_TEXT_LENGTH = 1000;
 const MAX_MESSAGES_PER_10_SECONDS = 20;
+
+// userId -> Set of socket ids (one user can have several tabs open). Lives in this one process.
+const online = new Map();
+// Of the given ids, the ones that are online now
+const filterOnline = (ids) => ids.filter((id) => online.has(String(id)));
 
 // Reads one cookie value from the raw "Cookie" header text
 const readCookie = (header = "", name) => {
@@ -63,8 +74,53 @@ const initializeSocket = (server) => {
     }
   });
 
+  // Tell ONLY my connections that I came online / went offline
+  const announcePresence = async (userId, isOnline) => {
+    try {
+      const ids = await getConnectedIds(userId);
+      ids.forEach((id) =>
+        io.to(`user:${id}`).emit("presence", { userId: String(userId), online: isOnline })
+      );
+    } catch (err) {
+      console.error("presence error:", err.message);
+    }
+  };
+
   io.on("connection", (socket) => {
     const me = socket.data.user;
+    const myId = String(me._id);
+
+    // Personal room for notices that are only for me (unread badge, presence)
+    socket.join(`user:${myId}`);
+
+    // Presence: the first open tab = online, the last closed tab = offline
+    const mySockets = online.get(myId) || new Set();
+    const cameOnline = mySockets.size === 0;
+    mySockets.add(socket.id);
+    online.set(myId, mySockets);
+    if (cameOnline) announcePresence(myId, true);
+
+    socket.on("disconnect", () => {
+      const open = online.get(myId);
+      if (!open) return;
+      open.delete(socket.id);
+      if (open.size === 0) {
+        online.delete(myId);
+        announcePresence(myId, false);
+      }
+    });
+
+    // The other person's messages in this chat become "read"; both sides are told
+    const markRead = async (roomId, otherId) => {
+      const result = await Message.updateMany(
+        { roomId, senderId: otherId, readAt: null },
+        { $set: { readAt: new Date() } }
+      );
+      if (result.modifiedCount > 0) {
+        io.to(`user:${myId}`).emit("unreadChanged");
+        io.to(roomId).emit("messagesRead", { by: myId });
+      }
+    };
 
     // ---- Join the chat with one connection ----
     socket.on("joinRoom", async (payload) => {
@@ -80,6 +136,9 @@ const initializeSocket = (server) => {
         const roomId = getRoomId(me._id, targetUserId);
         socket.join(roomId);
         socket.data.rooms.add(roomId);
+
+        // Opening the chat means I have read what is waiting
+        await markRead(roomId, targetUserId);
       } catch (err) {
         console.error("joinRoom error:", err.message);
         socket.emit("chatError", "Something went wrong");
@@ -98,6 +157,12 @@ const initializeSocket = (server) => {
         const roomId = getRoomId(me._id, targetUserId);
         if (!socket.data.rooms.has(roomId)) {
           return socket.emit("chatError", "Open the chat first");
+        }
+
+        // Still connected? (an unmatch or a block ends the chat even for an open window)
+        if (!(await areConnected(me._id, targetUserId))) {
+          socket.data.rooms.delete(roomId);
+          return socket.emit("chatError", "You can only chat with your connections");
         }
 
         // The text must be 1 to 1000 characters
@@ -125,13 +190,47 @@ const initializeSocket = (server) => {
           senderId: me._id.toString(),
           text: saved.text,
           createdAt: saved.createdAt,
+          readAt: null,
         });
+
+        // The other person's unread badge should update (even if the chat page is closed)
+        io.to(`user:${targetUserId}`).emit("unreadChanged");
       } catch (err) {
         console.error("sendMessage error:", err.message);
         socket.emit("chatError", "Message could not be sent");
       }
     });
+
+    // ---- I read the new message while the chat is open ----
+    socket.on("markRead", async (payload) => {
+      try {
+        const { targetUserId } = payload || {};
+        if (!mongoose.isValidObjectId(targetUserId)) return;
+        const roomId = getRoomId(me._id, targetUserId);
+        if (!socket.data.rooms.has(roomId)) return;
+        await markRead(roomId, targetUserId);
+      } catch (err) {
+        console.error("markRead error:", err.message);
+      }
+    });
+
+    // ---- "typing..." (passed on, never saved) ----
+    socket.on("typing", (payload) => {
+      const { targetUserId, isTyping } = payload || {};
+      if (!mongoose.isValidObjectId(targetUserId)) return;
+      const roomId = getRoomId(me._id, targetUserId);
+      if (!socket.data.rooms.has(roomId)) return;
+
+      // At most 30 typing events in any 10 seconds per connection
+      const now = Date.now();
+      socket.data.typedAt = (socket.data.typedAt || []).filter((t) => now - t < 10000);
+      if (socket.data.typedAt.length >= 30) return;
+      socket.data.typedAt.push(now);
+
+      // socket.to = everyone in the room EXCEPT me
+      socket.to(roomId).emit("typing", { userId: myId, isTyping: Boolean(isTyping) });
+    });
   });
 };
 
-module.exports = { initializeSocket };
+module.exports = { initializeSocket, filterOnline };

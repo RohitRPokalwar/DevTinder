@@ -14,6 +14,13 @@ const {userAuth} = require("../middlewares/auth.middleware");
 const connectionRequest = require("../models/connectionRequest.model");
 const UserDevTinder = require("../models/user.model");
 const PriorityQueue = require("../utils/PriorityQueue");
+const { getBlockedIds } = require("../utils/blockHelpers");
+
+// Only these fields of another person are ever sent to the browser
+const PUBLIC_FIELDS = "firstName lastName photoUrl about skills isPremium age gender";
+
+// Makes user text safe to put inside a regular expression (so "C++" is not a pattern)
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Mutual Connections / friends of friends (graph traversal, 2 levels)
 userRouter.get("/user/mutual-connections", userAuth, async (req, res) => {
@@ -47,6 +54,9 @@ userRouter.get("/user/mutual-connections", userAuth, async (req, res) => {
         // 2. Look one more level out: friends of my friends (2nd degree)
         const visited = new Set(myConnections.keys());
         visited.add(loggedInUserId); // Don't recommend ourselves
+
+        // Skip anyone blocked in either direction
+        (await getBlockedIds(loggedInUserId)).forEach((id) => visited.add(id));
 
         // Also skip people I already sent a request to, or who sent me one
         // (ignored people are allowed, you may still connect with them)
@@ -95,7 +105,7 @@ userRouter.get("/user/mutual-connections", userAuth, async (req, res) => {
 
         const suggestedUsers = await UserDevTinder.find({
             _id: { $in: suggestedUserIds }
-        }).select("firstName lastName photoUrl about skills isPremium");
+        }).select(PUBLIC_FIELDS);
 
         const responseData = suggestedUsers.map(user => {
             const userObj = user.toObject();
@@ -120,11 +130,13 @@ userRouter.get("/user/Allconnections" , userAuth , async (req , res)=>{
             {toUserId:userID , status:"accepted"},
             {fromUserId:userID , status:"accepted"}
            ],
-        })        .populate("fromUserId" , ["firstName"  , "lastName" , "photoUrl" , "about" , "skills" , "isPremium"])
-            .populate("toUserId" , ["firstName"  , "lastName" , "photoUrl" , "about" , "skills" , "isPremium"]);
+        })        .populate("fromUserId" , PUBLIC_FIELDS)
+            .populate("toUserId" , PUBLIC_FIELDS);
 
+    const blocked = await getBlockedIds(userID);
     const data=connectionAll
       .filter((row)=> row.fromUserId && row.toUserId) // skip deleted users
+      .filter((row)=> !blocked.has(String(row.fromUserId._id)) && !blocked.has(String(row.toUserId._id)))
       .map((row)=>{
         if(row.fromUserId._id.toString()===userID.toString()){
            return row.toUserId;
@@ -146,10 +158,27 @@ userRouter.get("/user/connections/recived" , userAuth , async (req , res)=>{
     const connectionAll = await connectionRequest.find({
             toUserId:userID,
             status:"interested"
-        }).populate("fromUserId" , ["firstName"  , "lastName" , "photoUrl" , "about" , "skills"]);
-        res.send(connectionAll);
+        }).populate("fromUserId" , PUBLIC_FIELDS);
+        const blocked = await getBlockedIds(userID);
+        res.send(connectionAll.filter((row) => row.fromUserId && !blocked.has(String(row.fromUserId._id))));
     }catch(err){
         console.error("connections/recived error:", err.message);
+        res.status(500).send("ERROR: Something went wrong");
+    }
+});
+
+// Requests I sent that are still waiting (so I can cancel them)
+userRouter.get("/user/connections/sent" , userAuth , async (req , res)=>{
+    try{
+        const userID=req.user._id;
+        const sent = await connectionRequest.find({
+            fromUserId:userID,
+            status:"interested"
+        }).sort({createdAt:-1}).populate("toUserId" , PUBLIC_FIELDS);
+        const blocked = await getBlockedIds(userID);
+        res.send(sent.filter((row) => row.toUserId && !blocked.has(String(row.toUserId._id))));
+    }catch(err){
+        console.error("connections/sent error:", err.message);
         res.status(500).send("ERROR: Something went wrong");
     }
 });
@@ -164,6 +193,34 @@ userRouter.get("/user/feed" , userAuth , async (req , res)=>{
 
         const skip=(page-1)*limit;
 
+        // ---- Optional filters: ?skills=React,Node.js&minAge=20&maxAge=30 ----
+        const filters = [];
+        if (req.query.skills !== undefined) {
+            const wanted = String(req.query.skills).split(",").map(s => s.trim()).filter(Boolean).slice(0, 5);
+            if (wanted.some(s => s.length > 40)) {
+                return res.status(400).send("ERROR: Each skill must be 40 characters or less");
+            }
+            if (wanted.length) {
+                // Any one of the skills, ignoring capital letters
+                filters.push({ skills: { $in: wanted.map(s => new RegExp("^" + escapeRegex(s) + "$", "i")) } });
+            }
+        }
+        const readAge = (value) => (value === undefined || value === "" ? null : Number(value));
+        const minAge = readAge(req.query.minAge);
+        const maxAge = readAge(req.query.maxAge);
+        for (const age of [minAge, maxAge]) {
+            if (age !== null && (!Number.isInteger(age) || age < 18 || age > 100)) {
+                return res.status(400).send("ERROR: Age must be a whole number from 18 to 100");
+            }
+        }
+        if (minAge !== null && maxAge !== null && minAge > maxAge) {
+            return res.status(400).send("ERROR: Minimum age cannot be above maximum age");
+        }
+        if (minAge !== null || maxAge !== null) {
+            // People who never set an age are left out when an age filter is on
+            filters.push({ age: { ...(minAge !== null && { $gte: minAge }), ...(maxAge !== null && { $lte: maxAge }) } });
+        }
+
         //find all Connections (sent+recived)
         const ConnectionRequests=await connectionRequest.find({
             $or:[
@@ -173,7 +230,8 @@ userRouter.get("/user/feed" , userAuth , async (req , res)=>{
             ]
         }).select("fromUserId  toUserId");
 
-        const hideUsers=new Set();
+        // Blocked people (either way) never show up
+        const hideUsers=await getBlockedIds(loggedInUser._id);
 
         ConnectionRequests.forEach(conn => {
             hideUsers.add(conn.fromUserId.toString());
@@ -184,8 +242,9 @@ userRouter.get("/user/feed" , userAuth , async (req , res)=>{
             $and:[
                 {_id : {$nin:Array.from(hideUsers)}},
                 {_id : {$ne:loggedInUser._id}},
+                ...filters,
             ],
-        }).select("firstName lastName isPremium photoUrl skills about");
+        }).select(PUBLIC_FIELDS);
 
         // My skills as a Set, built ONCE (not again for every candidate user)
         const mySkills = new Set((loggedInUser.skills || []).map(s => s.toLowerCase()));

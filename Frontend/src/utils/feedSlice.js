@@ -10,9 +10,13 @@ const feedSlice=createSlice({
         removeFeed:(state , action)=>{
             return state.slice(1);
         },
+        // Undo: put the person back on top of the pile
+        restoreFeed:(state , action)=>{
+            return [action.payload, ...(state || [])];
+        },
     },
 });
 
 
-export const {addFeed , removeFeed}=feedSlice.actions;
+export const {addFeed , removeFeed , restoreFeed}=feedSlice.actions;
 export default feedSlice.reducer;

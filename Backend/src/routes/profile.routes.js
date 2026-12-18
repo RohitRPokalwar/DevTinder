@@ -4,17 +4,37 @@
  *   GET   /profile/view/:userId  someone's PUBLIC profile (uses an LRU cache)
  *   GET   /profile/view          my own profile
  *   PATCH /profile/update        edit my profile (allowed fields only)
+ *   POST  /profile/photo         upload my photo (raw JPG/PNG/WebP body, max 2 MB)
  * The cache keeps up to 100 recent public profiles in memory. When a profile
  * is edited, its cache entry is deleted so nobody sees old data.
  */
 const express = require("express");
 const mongoose = require("mongoose");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
 
 const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/auth.middleware");
 const { validateEditProfileData } = require("../utils/validation");
 const UserDevTinder = require("../models/user.model");
 const LRUCache = require("../utils/LRUCache");
+const { isBlockedEitherWay } = require("../utils/blockHelpers");
+
+// Uploaded photos live in Backend/uploads (served at /api/uploads, see app.js).
+// NOTE: a hosting service with a temporary disk (Vercel, many free plans) deletes these files.
+// For a live site store photos in Cloudinary or S3 instead (Phase 3 notes).
+const UPLOAD_DIR = path.join(__dirname, "../../uploads");
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// Look at the first bytes of the file, not at what the browser claims it is
+const detectImageType = (buf) => {
+    if (buf.length > 12 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpg";
+    if (buf.length > 12 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+    if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return "webp";
+    return null;
+};
 
 // In-memory cache for public profiles (max 100)
 const profileCache = new LRUCache(100);
@@ -29,6 +49,11 @@ profileRouter.get("/profile/view/:userId", userAuth, async (req, res) => {
             return res.status(400).send("ERROR: Invalid user id");
         }
 
+        // A blocked person (either way) looks like a user that does not exist
+        if (await isBlockedEitherWay(req.user._id, userId)) {
+            return res.status(404).send("User not found");
+        }
+
         // 1. Cache first (fast, no database call)
         const cachedProfile = profileCache.get(userId);
         if (cachedProfile) {
@@ -37,7 +62,7 @@ profileRouter.get("/profile/view/:userId", userAuth, async (req, res) => {
 
         // 2. Database: only public fields (no email, no password)
         const user = await UserDevTinder.findById(userId).select(
-            "firstName lastName photoUrl about skills isPremium"
+            "firstName lastName photoUrl about skills isPremium age gender"
         );
         if (!user) {
             return res.status(404).send("User not found");
@@ -84,5 +109,49 @@ profileRouter.patch("/profile/update", userAuth, async (req, res) => {
         res.status(400).send("ERROR: " + err.message);
     }
 });
+
+// ---------- UPLOAD MY PHOTO ----------
+// The browser sends the image file itself as the request body (Content-Type image/jpeg, image/png
+// or image/webp). express.raw reads it as a Buffer and refuses anything above 2 MB.
+profileRouter.post(
+    "/profile/photo",
+    userAuth,
+    express.raw({ type: PHOTO_TYPES, limit: MAX_PHOTO_BYTES }),
+    async (req, res) => {
+        try {
+            if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+                return res.status(400).send("ERROR: Please send a JPG, PNG or WebP image (max 2 MB)");
+            }
+            const ext = detectImageType(req.body);
+            if (!ext) {
+                return res.status(400).send("ERROR: That file is not a valid JPG, PNG or WebP image");
+            }
+
+            // Random name starting with my id: nobody can guess it or overwrite someone else's file
+            const user = req.user;
+            const fileName = `${user._id}-${crypto.randomBytes(8).toString("hex")}.${ext}`;
+            await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
+            await fs.promises.writeFile(path.join(UPLOAD_DIR, fileName), req.body);
+
+            // Remove my previous uploaded photo (only files that carry MY id in the name)
+            const oldName = String(user.photoUrl || "").startsWith("/api/uploads/")
+                ? path.basename(user.photoUrl)
+                : null;
+
+            user.photoUrl = `/api/uploads/${fileName}`;
+            await user.save();
+            profileCache.delete(user._id.toString());
+
+            if (oldName && oldName.startsWith(String(user._id))) {
+                fs.promises.unlink(path.join(UPLOAD_DIR, oldName)).catch(() => {});
+            }
+
+            res.json(user);
+        } catch (err) {
+            console.error("photo upload error:", err.message);
+            res.status(400).send("ERROR: " + err.message);
+        }
+    }
+);
 
 module.exports = profileRouter;

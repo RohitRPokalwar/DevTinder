@@ -7,7 +7,11 @@ import { Link } from 'react-router-dom';
 const Connections = () => {
     const dispatch = useDispatch();
     const connections = useSelector((store) => store.connections);
+    const unreadByUser = useSelector((store) => store.chatStatus.unread.byUser);
+    const onlineIds = useSelector((store) => store.chatStatus.online);
     const [suggestions, setSuggestions] = useState([]);
+    const [blocked, setBlocked] = useState([]);
+    const [notice, setNotice] = useState("");
 
     const fetchConnections = async () => {
         try {
@@ -43,9 +47,55 @@ const Connections = () => {
         }
     };
 
+    const fetchBlocked = async () => {
+        try {
+            const res = await axios.get("/api/blocks");
+            setBlocked(res.data);
+        } catch (err) {
+            console.error("Error fetching blocked users:", err);
+        }
+    };
+
+    // End a connection. The two people will not see each other in the feed again.
+    const unmatch = async (userId) => {
+        if (!window.confirm("Unmatch? You will not be able to chat or connect again.")) return;
+        try {
+            await axios.post(`/api/request/unmatch/${userId}`);
+            setNotice("Connection ended.");
+            fetchConnections();
+        } catch (err) {
+            setNotice(String(err.response?.data || "Could not unmatch").replace(/^ERROR:\s*/, ""));
+        }
+    };
+
+    const blockUser = async (userId) => {
+        if (!window.confirm("Block this person? You will not see each other any more.")) return;
+        try {
+            await axios.post(`/api/block/${userId}`);
+            setNotice("User blocked.");
+            fetchConnections();
+            fetchSuggestions();
+            fetchBlocked();
+        } catch (err) {
+            setNotice(String(err.response?.data || "Could not block").replace(/^ERROR:\s*/, ""));
+        }
+    };
+
+    const unblockUser = async (userId) => {
+        try {
+            await axios.delete(`/api/block/${userId}`);
+            setNotice("User unblocked.");
+            fetchBlocked();
+            fetchSuggestions();
+        } catch (err) {
+            setNotice(String(err.response?.data || "Could not unblock").replace(/^ERROR:\s*/, ""));
+        }
+    };
+
     useEffect(() => {
         fetchConnections();
         fetchSuggestions();
+        fetchBlocked();
     }, [])
 
     if (!connections) return null;
@@ -55,6 +105,12 @@ const Connections = () => {
             {/* Connections Section */}
             <div className="flex flex-col items-center gap-6 w-full">
                 <h1 className="text-3xl font-extrabold text-primary">Your Connections</h1>
+                {notice && (
+                    <div className="alert max-w-md py-2">
+                        <span>{notice}</span>
+                        <button className="btn btn-ghost btn-xs" onClick={() => setNotice("")}>OK</button>
+                    </div>
+                )}
                 {connections.length === 0 ? (
                     <div className="alert alert-info max-w-md shadow-md text-center mt-4">
                         <span>No active connections yet. Start swiping on the feed to find matches!</span>
@@ -69,6 +125,9 @@ const Connections = () => {
                                         alt="Profile"
                                         className="h-60 w-full object-cover"
                                     />
+                                    {onlineIds.includes(connection._id) && (
+                                        <div className="absolute top-2 left-2 badge badge-success gap-1">● Online</div>
+                                    )}
                                     {connection.isPremium && (
                                         <div className="absolute top-2 right-2 badge badge-warning gap-1">⭐ Premium</div>
                                     )}
@@ -77,6 +136,12 @@ const Connections = () => {
                                     <h2 className="card-title text-2xl">
                                         {connection.firstName} {connection.lastName}
                                     </h2>
+                                    {(connection.age || connection.gender) && (
+                                        <p className="text-xs opacity-60">
+                                            {[connection.age && `${connection.age} years`, connection.gender && connection.gender.charAt(0).toUpperCase() + connection.gender.slice(1)]
+                                                .filter(Boolean).join(" · ")}
+                                        </p>
+                                    )}
                                     <p className="text-base-content/75 text-sm">{connection.about}</p>
                                     <div className="mt-2">
                                         <h3 className="font-bold text-sm opacity-80">Skills</h3>
@@ -87,6 +152,8 @@ const Connections = () => {
                                         </div>
                                     </div>
                                     <div className="card-actions justify-end mt-4">
+                                        <button className="btn btn-ghost btn-sm" onClick={() => unmatch(connection._id)}>Unmatch</button>
+                                        <button className="btn btn-ghost btn-sm text-error" onClick={() => blockUser(connection._id)}>Block</button>
                                         <Link to={`/user/${connection._id}`}>
                                             <button className="btn btn-outline btn-sm">View Profile</button>
                                         </Link>
@@ -95,6 +162,9 @@ const Connections = () => {
                                                 className="btn btn-secondary btn-sm"
                                             >
                                                 Chat
+                                                {unreadByUser[connection._id] > 0 && (
+                                                    <span className="badge badge-sm">{unreadByUser[connection._id]}</span>
+                                                )}
                                             </button>
                                         </Link>
                                     </div>
@@ -104,6 +174,22 @@ const Connections = () => {
                     </div>
                 )}
             </div>
+
+            {/* People I blocked (only I can unblock) */}
+            {blocked.length > 0 && (
+                <div className="flex flex-col items-center gap-3 w-full border-t border-base-300 pt-8">
+                    <h2 className="text-xl font-bold opacity-80">Blocked people</h2>
+                    {blocked.map((person) => (
+                        <div key={person._id} className="flex items-center gap-3 bg-base-200 rounded-lg px-4 py-2 w-full max-w-md">
+                            <div className="avatar">
+                                <div className="w-9 rounded-full"><img alt="Profile" src={person.photoUrl} /></div>
+                            </div>
+                            <span className="flex-1">{person.firstName} {person.lastName}</span>
+                            <button className="btn btn-outline btn-sm" onClick={() => unblockUser(person._id)}>Unblock</button>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {/* Suggested Connections (Mutual Connections) Section */}
             {suggestions.length > 0 && (

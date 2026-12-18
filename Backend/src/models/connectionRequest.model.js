@@ -6,6 +6,7 @@
  *   accepted   -> receiver agreed (they are now connected)
  *   rejected   -> receiver said no
  *   ignore    -> skip
+ *   unmatched -> a connection that one person ended (they never see each other again)
  * A unique index stops duplicate records for the same sender->receiver pair,
  * and a pre-save check stops a user from sending a request to themselves.
  */
@@ -26,7 +27,7 @@ const connectionRequestSchema = new mongose.Schema({
         type: String,
         required: true,
         enum: {
-            values: ["accepted", "rejected", "interested" , "ignore"],
+            values: ["accepted", "rejected", "interested" , "ignore", "unmatched"],
             message: `{VALUE} is not a valid status`,
         },
     },

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import { addRequests, removeRequests } from '../utils/requestSlice';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 function Requests() {
     const dispatch = useDispatch();
     const requests = useSelector((store) => store.requests);
+    const [sent, setSent] = useState([]);
 
     const getRequests = async () => {
         try {
@@ -30,13 +31,58 @@ function Requests() {
         }
     };
 
+    // Requests I sent that nobody answered yet
+    const getSent = async () => {
+        try {
+            const res = await axios.get("/api/user/connections/sent");
+            setSent(res.data);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const cancelRequest = async (requestId) => {
+        try {
+            await axios.delete(`/api/request/cancel/${requestId}`);
+            setSent((prev) => prev.filter((r) => r._id !== requestId));
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
     useEffect(() => {
-        getRequests();
+        // The second call runs after the first one finishes
+        getRequests().finally(getSent);
     }, [])
 
     if (!requests) return null;
 
-    if (requests.length === 0) return <h1 className="flex justify-center text-2xl my-10">No Requests Found</h1>;
+    // The "waiting for an answer" list (shown under the received requests, or alone)
+    const sentSection = sent.length > 0 && (
+        <div className="flex flex-col items-center gap-3 w-full border-t border-base-300 pt-8 mt-4">
+            <h2 className="text-xl font-bold">Requests you sent</h2>
+            {sent.map((row) => (
+                <div key={row._id} className="flex items-center gap-3 bg-base-200 rounded-lg px-4 py-2 w-full max-w-md">
+                    <div className="avatar">
+                        <div className="w-10 rounded-full"><img alt="Profile" src={row.toUserId.photoUrl} /></div>
+                    </div>
+                    <Link to={`/user/${row.toUserId._id}`} className="flex-1 hover:underline">
+                        {row.toUserId.firstName} {row.toUserId.lastName}
+                    </Link>
+                    <button className="btn btn-outline btn-sm" onClick={() => cancelRequest(row._id)}>Cancel</button>
+                </div>
+            ))}
+        </div>
+    );
+
+    if (requests.length === 0) {
+        return (
+            <div className="flex flex-col items-center my-10 gap-4">
+                <h1 className="text-2xl">No Requests Found</h1>
+                {sentSection}
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col items-center my-10 gap-6">
@@ -74,6 +120,7 @@ function Requests() {
                     </div>
                 );
             })}
+            {sentSection}
         </div>
     )
 }

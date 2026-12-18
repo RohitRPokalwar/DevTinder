@@ -11,9 +11,26 @@ function Admin() {
   const [errorMessage, setErrorMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
+  const [reports, setReports] = useState([]);
+
+  // Open reports about users (newest first)
+  const fetchReports = async () => {
+    try {
+      const res = await axios.get("/api/admin/reports", { withCredentials: true });
+      setReports(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const markReviewed = async (id) => {
+    try {
+      await axios.patch(`/api/admin/reports/${id}`, {}, { withCredentials: true });
+      setReports((prev) => prev.filter((r) => r._id !== id));
+    } catch (err) {
+      setErrorMessage(err.response?.data || "Failed to update the report");
+    }
+  };
 
   const fetchSettings = async () => {
     try {
@@ -27,6 +44,11 @@ function Admin() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSettings();
+    fetchReports();
+  }, []);
 
   const handleToggle = async (key) => {
     try {
@@ -53,7 +75,7 @@ function Admin() {
   }
 
   return (
-    <div className="min-h-screen flex justify-center items-center bg-base-200">
+    <div className="min-h-screen flex flex-col justify-center items-center gap-6 bg-base-200 py-10">
       <div className="card bg-base-100 w-96 shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl">Admin Panel</h2>
@@ -100,6 +122,31 @@ function Admin() {
           </div>
 
           {errorMessage && <p className="text-red-500 mt-3">{errorMessage}</p>}
+        </div>
+      </div>
+
+      <div className="card bg-base-100 w-full max-w-2xl shadow-xl">
+        <div className="card-body">
+          <h2 className="card-title text-2xl">Open reports ({reports.length})</h2>
+          {reports.length === 0 && <p className="opacity-60">No open reports.</p>}
+          {reports.map((report) => (
+            <div key={report._id} className="p-3 bg-base-200 rounded-lg flex flex-col gap-1">
+              <p className="font-semibold">
+                {report.reportedId?.firstName} {report.reportedId?.lastName}
+                <span className="badge badge-warning ml-2">{report.reason}</span>
+              </p>
+              <p className="text-xs opacity-60">
+                {report.reportedId?.emailId} · reported by {report.reporterId?.firstName} {report.reporterId?.lastName} ·{" "}
+                {new Date(report.createdAt).toLocaleString()}
+              </p>
+              {report.details && <p className="text-sm">{report.details}</p>}
+              <div className="flex justify-end">
+                <button className="btn btn-sm btn-outline" onClick={() => markReviewed(report._id)}>
+                  Mark reviewed
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

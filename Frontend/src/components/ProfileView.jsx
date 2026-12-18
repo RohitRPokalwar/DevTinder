@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import UserCard from "./UserCard";
+import ReportUser from "./ReportUser";
 
 // Shows one developer's PUBLIC profile (no email).
 // It calls GET /api/profile/view/:userId. The backend answers from its
@@ -28,6 +29,17 @@ const ProfileView = () => {
 
   const isLoading = result.id !== userId;
 
+  // Block this person: they disappear from your feed, requests and chat (and you from theirs)
+  const blockUser = async () => {
+    if (!window.confirm("Block this person? You will not see each other any more.")) return;
+    try {
+      await axios.post(`/api/block/${userId}`);
+      navigate("/connections");
+    } catch (err) {
+      setResult((prev) => ({ ...prev, error: String(err.response?.data || "Could not block") }));
+    }
+  };
+
   return (
     <div className="flex flex-col items-center my-10 gap-6">
       {isLoading && <span className="loading loading-spinner loading-lg"></span>}
@@ -36,9 +48,19 @@ const ProfileView = () => {
 
       {!isLoading && result.profile && <UserCard user={result.profile} />}
 
-      <button className="btn btn-outline btn-sm" onClick={() => navigate(-1)}>
-        Back
-      </button>
+      <div className="flex gap-2">
+        <button className="btn btn-outline btn-sm" onClick={() => navigate(-1)}>
+          Back
+        </button>
+        {!isLoading && result.profile && (
+          <>
+            <ReportUser userId={userId} />
+            <button className="btn btn-outline btn-error btn-sm" onClick={blockUser}>
+              Block
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };

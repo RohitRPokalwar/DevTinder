@@ -17,6 +17,14 @@ function UserCard({ user, sendRequest }) {
           )}
         </h2>
 
+        {(user.age || user.gender) && (
+          <p className="text-sm opacity-70">
+            {[user.age && `${user.age} years`, user.gender && user.gender.charAt(0).toUpperCase() + user.gender.slice(1)]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+
         <p>{user.about}</p>
 
         <div className="mt-2">

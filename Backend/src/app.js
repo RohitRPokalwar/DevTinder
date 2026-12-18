@@ -42,6 +42,9 @@ app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 
 // Slow down password guessing and email spam: max 20 tries per 15 minutes per IP
+// Folder of uploaded profile photos (see routes/profile.routes.js)
+const uploadsDir = require("path").join(__dirname, "../uploads");
+
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -51,6 +54,26 @@ const authLimiter = rateLimit({
 });
 app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password"], authLimiter);
 
+// Uploads and reports: max 30 per 15 minutes per IP
+const actionLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: "ERROR : Too many attempts, please try again in a few minutes",
+});
+app.use(["/api/profile/photo", "/api/report"], actionLimiter);
+
+// Serve the uploaded photos. cross-origin: the frontend may be on another site.
+app.use("/api/uploads", express.static(uploadsDir, {
+    index: false,
+    maxAge: "7d",
+    setHeaders: (res) => {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+}));
+
 // Route files (each one handles a group of URLs)
 const authRouter = require("./routes/auth.routes");        // signup, login, logout, password reset
 const profileRouter = require("./routes/profile.routes");  // view / edit profile
@@ -58,6 +81,7 @@ const requestRouter = require("./routes/requests.routes"); // send / review conn
 const userRouter = require("./routes/user.routes")         // feed, connections, suggestions
 const adminRouter = require("./routes/admin.routes")       // admin email settings
 const chatRouter = require("./routes/chat.routes");        // chat history
+const safetyRouter = require("./routes/safety.routes");    // block and report
 
 // Every route starts with /api, e.g. /login becomes /api/login
 app.use("/api", authRouter);
@@ -66,6 +90,7 @@ app.use("/api", requestRouter);
 app.use("/api", userRouter);
 app.use("/api", adminRouter);
 app.use("/api", chatRouter);
+app.use("/api", safetyRouter);
 
 // Unknown /api address -> a short text reply (same "ERROR : ..." style as the routes)
 app.use("/api", (req, res) => {

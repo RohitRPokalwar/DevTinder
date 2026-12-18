@@ -16,13 +16,18 @@ const mergeMessages = (current, incoming) => {
 const ChatRoom = ({ targetUserId }) => {
     const user = useSelector((store) => store.user);
     const userId = user?._id;
+    const isOnline = useSelector((store) => store.chatStatus.online.includes(targetUserId));
 
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState("");
     const [target, setTarget] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
+    const [peerTyping, setPeerTyping] = useState(false);
     const socketRef = useRef(null);
     const bottomRef = useRef(null);
+    const iAmTypingRef = useRef(false);      // have I told the other person I am typing?
+    const stopTypingTimer = useRef(null);    // fires when I stop typing
+    const peerTypingTimer = useRef(null);    // hides "typing..." if the stop signal is lost
 
     // 1. Load the other person's name (cached public profile) and the old messages
     useEffect(() => {
@@ -48,13 +53,32 @@ const ChatRoom = ({ targetUserId }) => {
 
         // Join the room on every (re)connect
         socket.on("connect", () => socket.emit("joinRoom", { targetUserId }));
-        socket.on("receiveMessage", (msg) =>
-            setMessages((prev) => mergeMessages(prev, [msg]))
-        );
+        socket.on("receiveMessage", (msg) => {
+            setMessages((prev) => mergeMessages(prev, [msg]));
+            // A message from the other person while this chat is open: it is read right away
+            if (msg.senderId !== userId) {
+                setPeerTyping(false);
+                socket.emit("markRead", { targetUserId });
+            }
+        });
+        socket.on("typing", (t) => {
+            if (t.userId !== targetUserId) return;
+            setPeerTyping(Boolean(t.isTyping));
+            clearTimeout(peerTypingTimer.current);
+            if (t.isTyping) peerTypingTimer.current = setTimeout(() => setPeerTyping(false), 4000);
+        });
+        // The other person opened the chat: my messages are now "Seen"
+        socket.on("messagesRead", ({ by }) => {
+            if (by !== targetUserId) return;
+            const now = new Date().toISOString();
+            setMessages((prev) => prev.map((m) => (m.senderId === userId && !m.readAt ? { ...m, readAt: now } : m)));
+        });
         socket.on("chatError", (text) => setErrorMessage(String(text)));
         socket.on("connect_error", (err) => setErrorMessage(err.message));
 
         return () => {
+            clearTimeout(stopTypingTimer.current);
+            clearTimeout(peerTypingTimer.current);
             socket.disconnect();
             socketRef.current = null;
         };
@@ -71,7 +95,30 @@ const ChatRoom = ({ targetUserId }) => {
         setErrorMessage("");
         socketRef.current.emit("sendMessage", { targetUserId, text });
         setNewMessage("");
+        stopTyping();
     };
+
+    // Tell the other person "I am typing" once, and "I stopped" after 1.5 seconds of quiet
+    const stopTyping = () => {
+        clearTimeout(stopTypingTimer.current);
+        if (iAmTypingRef.current && socketRef.current) {
+            socketRef.current.emit("typing", { targetUserId, isTyping: false });
+        }
+        iAmTypingRef.current = false;
+    };
+    const handleTyping = (value) => {
+        setNewMessage(value);
+        if (!socketRef.current) return;
+        if (!iAmTypingRef.current) {
+            iAmTypingRef.current = true;
+            socketRef.current.emit("typing", { targetUserId, isTyping: true });
+        }
+        clearTimeout(stopTypingTimer.current);
+        stopTypingTimer.current = setTimeout(stopTyping, 1500);
+    };
+
+    // The last message I sent, to show "Seen" under it
+    const lastMineId = [...messages].reverse().find((m) => m.senderId === userId)?._id;
 
     return (
         <div className="w-full max-w-2xl mx-auto border border-gray-600 my-5 h-[70vh] flex flex-col">
@@ -83,9 +130,14 @@ const ChatRoom = ({ targetUserId }) => {
                         </div>
                     </div>
                 )}
-                <h1 className="flex-1 font-bold">
-                    {target ? `${target.firstName} ${target.lastName || ""}` : "Chat"}
-                </h1>
+                <div className="flex-1">
+                    <h1 className="font-bold">
+                        {target ? `${target.firstName} ${target.lastName || ""}` : "Chat"}
+                    </h1>
+                    <p className="text-xs opacity-70">
+                        {peerTyping ? "typing…" : isOnline ? <span className="text-green-500">● Online</span> : "Offline"}
+                    </p>
+                </div>
                 <Link to="/connections" className="btn btn-ghost btn-sm">
                     Connections
                 </Link>
@@ -107,6 +159,7 @@ const ChatRoom = ({ targetUserId }) => {
                                     hour: "2-digit",
                                     minute: "2-digit",
                                 })}
+                                {mine && msg._id === lastMineId && msg.readAt && " · Seen"}
                             </div>
                         </div>
                     );
@@ -121,7 +174,7 @@ const ChatRoom = ({ targetUserId }) => {
                     value={newMessage}
                     maxLength={1000}
                     placeholder="Type a message"
-                    onChange={(e) => setNewMessage(e.target.value)}
+                    onChange={(e) => handleTyping(e.target.value)}
                     onKeyDown={(e) => {
                         if (e.key === "Enter") sendMessage();
                     }}
