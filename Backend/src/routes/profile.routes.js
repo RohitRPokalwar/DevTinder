@@ -20,6 +20,11 @@ const { validateEditProfileData } = require("../utils/validation");
 const UserDevTinder = require("../models/user.model");
 const LRUCache = require("../utils/LRUCache");
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
+const ConnectionRequest = require("../models/connectionRequest.model");
+const Message = require("../models/message.model");
+const Block = require("../models/block.model");
+const Report = require("../models/report.model");
+const cookieOptions = require("../utils/cookieOptions");
 
 // Uploaded photos live in Backend/uploads (served at /api/uploads, see app.js).
 // NOTE: a hosting service with a temporary disk (Vercel, many free plans) deletes these files.
@@ -143,7 +148,7 @@ profileRouter.post(
             profileCache.delete(user._id.toString());
 
             if (oldName && oldName.startsWith(String(user._id))) {
-                fs.promises.unlink(path.join(UPLOAD_DIR, oldName)).catch(() => {});
+                fs.promises.unlink(path.join(UPLOAD_DIR, oldName)).catch(() => { });
             }
 
             res.json(user);
@@ -153,5 +158,51 @@ profileRouter.post(
         }
     }
 );
+
+// Delete my account for good: removes the user and everything that points to them.
+// The user itself is deleted LAST, so if a step fails the account still exists and can be retried.
+profileRouter.post("/profile/delete", userAuth, async (req, res) => {
+    try {
+        const me = req.user;
+        const id = me._id;
+        const { password, email } = req.body || {};
+
+        // 1. Prove it is the owner (typeof checks stop {"$ne": ...} tricks).
+        //    GitHub users do not know their password, so they type their email instead.
+        if (me.githubId) {
+            if (typeof email !== "string" || email.trim().toLowerCase() !== me.emailId) {
+                throw new Error("Type your email address to confirm");
+            }
+        } else if (typeof password !== "string" || !(await me.validatePassword(password))) {
+            throw new Error("Wrong password");
+        }
+
+        // 2. Never leave the app without an admin
+        if (me.isAdmin && (await UserDevTinder.countDocuments({ isAdmin: true })) === 1) {
+            throw new Error("You are the only admin. Make another admin first");
+        }
+
+        // 3. Delete everything that points to this user
+        await ConnectionRequest.deleteMany({ $or: [{ fromUserId: id }, { toUserId: id }] });
+        await Message.deleteMany({ $or: [{ senderId: id }, { roomId: { $regex: String(id) } }] });
+        await Block.deleteMany({ $or: [{ blockerId: id }, { blockedId: id }] });
+        await Report.deleteMany({ $or: [{ reporterId: id }, { reportedId: id }] });
+
+        // 4. The uploaded photo file (same safety rule as the photo route: the name must start with the user id)
+        const fileName = String(me.photoUrl || "").startsWith("/api/uploads/") ? path.basename(me.photoUrl) : "";
+        if (fileName && fileName.startsWith(String(id))) {
+            await fs.promises.unlink(path.join(UPLOAD_DIR, fileName)).catch(() => {});
+        }
+
+        // 5. The cached public profile, then the user itself (last)
+        profileCache.delete(String(id));
+        await UserDevTinder.deleteOne({ _id: id });
+
+        res.clearCookie("token", cookieOptions);
+        res.json({ message: "Account deleted" });
+    } catch (err) {
+        res.status(400).send("ERROR : " + err.message);
+    }
+});
 
 module.exports = profileRouter;

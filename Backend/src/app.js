@@ -63,7 +63,7 @@ const actionLimiter = rateLimit({
     legacyHeaders: false,
     message: "ERROR : Too many attempts, please try again in a few minutes",
 });
-app.use(["/api/profile/photo", "/api/report"], actionLimiter);
+app.use(["/api/profile/photo", "/api/report", "/api/profile/delete"], actionLimiter);
 
 // Serve the uploaded photos. cross-origin: the frontend may be on another site.
 app.use("/api/uploads", express.static(uploadsDir, {

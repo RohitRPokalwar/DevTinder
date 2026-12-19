@@ -85,7 +85,7 @@ const Navbar = () => {
                 Requests
               </Link>
             </li>
-            <li><a>Settings</a></li>
+            <li><Link to="/settings">Settings</Link></li>
             {user?.isAdmin && (
               <li>
                 <Link to="/admin" className="justify-between">
