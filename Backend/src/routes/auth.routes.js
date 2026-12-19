@@ -11,6 +11,7 @@ const validator = require("validator");
 
 // One set of cookie rules, shared with GitHub sign-in (see utils/cookieOptions.js)
 const cookieOptions = require("../utils/cookieOptions");
+const { disconnectByToken } = require("../utils/chatSocket");
 // How slow the password hashing is (higher = safer but slower). Used by signup AND password reset.
 const BCRYPT_ROUNDS = 12;
 //Verification links will be work for 15min
@@ -56,15 +57,18 @@ authRouter.post("/signup", async (req, res) => {
     const savedUser = await user.save();
     const token = await savedUser.getJWT();
 
+    // The account is created even if the email fails; we tell the browser so it can say so
+    let emailSent = true;
     try{
       await sendVerifyLink(savedUser , rawToken);
     }catch(mailErr){
+      emailSent = false;
       console.error("Verification email failed:" , mailErr.message);
     }
 
     res.cookie("token", token, cookieOptions);
 
-    res.json({ message: "User Added successfully!", data: savedUser });
+    res.json({ message: "User Added successfully!", data: savedUser, emailSent });
   } catch (err) {
     // 11000 = the unique index on emailId rejected a duplicate
     if (err.code === 11000) {
@@ -106,6 +110,8 @@ authRouter.post("/login", async (req, res) => {
 authRouter.post("/logout", (req, res) => {
   try {
     // The options must match the ones used when the cookie was set
+    // Close this login's chat connections too (other tabs), so the person goes offline now
+    disconnectByToken(req.cookies?.token);
     res.clearCookie("token", cookieOptions);
     res.send("User logged out successfully!");
   } catch (err) {

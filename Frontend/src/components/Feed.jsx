@@ -18,6 +18,7 @@ function Feed() {
   const [form, setForm] = useState({ skills: "", minAge: "", maxAge: "" });
   const [active, setActive] = useState({ skills: "", minAge: "", maxAge: "" });
   const [message, setMessage] = useState("");
+  const [limitMsg, setLimitMsg] = useState("");   // text of the "daily limit" popup (empty = closed)
 
   // Only the filled filters are sent: ?skills=React,Go&minAge=20&maxAge=30
   const getFeed=async(filters = active)=>{
@@ -64,8 +65,12 @@ function Feed() {
     } catch (err) {
       // Unverified email: the server refused, so keep the card and say why
       const text = String(err.response?.data || "");
-      // Daily limit reached: keep the card and show the message (a link to /premium is shown below)
-      if (text.includes("verify your email") || text.includes("Daily limit")) {
+      // Daily limit reached: keep the card and show a popup that offers Premium
+      if (text.includes("Daily limit")) {
+        setLimitMsg(text.replace(/^ERROR\s*:\s*/, ""));
+        return;
+      }
+      if (text.includes("verify your email")) {
         setMessage(text.replace(/^ERROR\s*:\s*/, ""));
         return;
       }
@@ -141,6 +146,21 @@ function Feed() {
             <> <Link to="/premium" className="link link-primary">See Premium</Link></>
           )}
         </p>
+      )}
+
+      {/* Popup: shown when the free daily swipe limit is reached */}
+      {limitMsg && (
+        <div className="modal modal-open" role="dialog" aria-modal="true">
+          <div className="modal-box text-center">
+            <h3 className="font-bold text-lg">Daily limit reached</h3>
+            <p className="py-4">{limitMsg}</p>
+            <div className="modal-action justify-center">
+              <button className="btn btn-ghost" onClick={() => setLimitMsg("")}>Not now</button>
+              <Link to="/premium" className="btn btn-primary">Go Premium</Link>
+            </div>
+          </div>
+          <div className="modal-backdrop" onClick={() => setLimitMsg("")}></div>
+        </div>
       )}
 
       {feed && feed.length > 0 ? (

@@ -86,6 +86,7 @@ const Connections = () => {
         try {
             await axios.delete(`/api/block/${userId}`);
             setNotice("User unblocked.");
+            fetchConnections();   // the person is back in my connections at once, no refresh needed
             fetchBlocked();
             fetchSuggestions();
         } catch (err) {
@@ -137,10 +138,9 @@ const Connections = () => {
                                     <h2 className="card-title text-2xl">
                                         {connection.firstName} {connection.lastName}
                                     </h2>
-                                    {(connection.age || connection.gender) && (
+                                    {connection.gender && (
                                         <p className="text-xs opacity-60">
-                                            {[connection.age && `${connection.age} years`, connection.gender && connection.gender.charAt(0).toUpperCase() + connection.gender.slice(1)]
-                                                .filter(Boolean).join(" · ")}
+                                            {connection.gender.charAt(0).toUpperCase() + connection.gender.slice(1)}
                                         </p>
                                     )}
                                     <p className="text-base-content/75 text-sm">{connection.about}</p>

@@ -29,7 +29,15 @@ const Navbar = () => {
     socket.on("unreadChanged", refreshUnread);
     socket.on("presence", (p) => dispatch(setPresence(p)));
 
+    // Safety net: if a notice was missed, both sides still agree within 30 seconds,
+    // and at once when you come back to this tab
+    const timer = setInterval(refreshOnline, 30000);
+    const onFocus = () => { if (document.visibilityState === "visible") refreshOnline(); };
+    document.addEventListener("visibilitychange", onFocus);
+
     return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onFocus);
       socket.disconnect();
       dispatch(resetChatStatus());
     };

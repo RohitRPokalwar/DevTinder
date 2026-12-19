@@ -1,7 +1,7 @@
 /**
  * FILE: routes/safety.routes.js
  * SUMMARY: Block and report other users (all start with /api, login needed):
- *   POST   /block/:userId    block someone (an accepted connection with them is ended)
+ *   POST   /block/:userId    block someone (an accepted connection is hidden, and comes back on unblock)
  *   DELETE /block/:userId    unblock someone I blocked
  *   GET    /blocks           the people I blocked
  *   POST   /report/:userId   report someone: { reason, details }
@@ -15,8 +15,8 @@ const safetyRouter = express.Router();
 const { userAuth } = require("../middlewares/auth.middleware");
 const Block = require("../models/block.model");
 const Report = require("../models/report.model");
-const ConnectionRequest = require("../models/connectionRequest.model");
 const UserDevTinder = require("../models/user.model");
+const { syncPresence } = require("../utils/chatSocket");
 
 // Checks the :userId in the address: valid id, not me, and the user exists
 const loadTarget = async (req) => {
@@ -41,17 +41,8 @@ safetyRouter.post("/block/:userId", userAuth, async (req, res) => {
       { upsert: true }
     );
 
-    // End an accepted connection, so unblocking later does not silently reconnect them
-    await ConnectionRequest.updateMany(
-      {
-        status: "accepted",
-        $or: [
-          { fromUserId: me, toUserId: target._id },
-          { fromUserId: target._id, toUserId: me },
-        ],
-      },
-      { $set: { status: "unmatched" } }
-    );
+    // The connection is NOT changed: while the block exists every list, request, profile and
+    // chat already hides the pair. Unblocking removes the block and the connection is back.
 
     res.json({ message: "User blocked" });
   } catch (err) {
@@ -65,6 +56,8 @@ safetyRouter.delete("/block/:userId", userAuth, async (req, res) => {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) throw new Error("Invalid user id");
     await Block.deleteOne({ blockerId: req.user._id, blockedId: userId });
+    // They see each other again: tell both sides who is online right now
+    syncPresence(req.user._id, userId);
     res.json({ message: "User unblocked" });
   } catch (err) {
     res.status(400).send("ERROR: " + err.message);

@@ -21,6 +21,7 @@ function Login() {
 
   // "Verify your email" popup shown right after a successful signup
   const [showVerify, setShowVerify] = useState(false);
+  const [emailSent, setEmailSent] = useState(true);   // false = the server could not send the email
   const [resendMsg, setResendMsg] = useState("");
   const [resending, setResending] = useState(false);
 
@@ -95,6 +96,7 @@ function Login() {
 
       console.log(res.data);
       dispatch(addUser(res.data.data));
+      setEmailSent(res.data.emailSent !== false);
       setShowVerify(true);   // the popup buttons decide where to go next
     } catch (err) {
       setError(err.response?.data || "Signup Failed");
@@ -206,10 +208,17 @@ function Login() {
         <dialog className="modal modal-open">
           <div className="modal-box">
             <h3 className="font-bold text-lg">Verify your email</h3>
-            <p className="py-3">
-              Account created! We sent a verification link to your email. Verify now to send
-              requests, or do it later from the banner on the feed.
-            </p>
+            {emailSent ? (
+              <p className="py-3">
+                Account created! We sent a verification link to your email. Verify now to send
+                requests, or do it later from the banner on the feed.
+              </p>
+            ) : (
+              <p className="py-3 text-warning">
+                Account created, but we couldn't send the verification email. Press "Resend email"
+                to try again, or do it later from the banner on the feed.
+              </p>
+            )}
             {resendMsg && <p className="text-sm opacity-80">{resendMsg}</p>}
             <div className="modal-action">
               <button className="btn btn-ghost" onClick={resendVerification} disabled={resending}>

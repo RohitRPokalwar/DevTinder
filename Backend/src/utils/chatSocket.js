@@ -30,6 +30,31 @@ const online = new Map();
 // Of the given ids, the ones that are online now
 const filterOnline = (ids) => ids.filter((id) => online.has(String(id)));
 
+// The socket server, saved here so other files can send presence notices (see syncPresence)
+let ioRef = null;
+
+// Logout: close every open chat connection that belongs to this login (all tabs of the
+// browser). They go offline for everyone, and can no longer send messages.
+const disconnectByToken = (token) => {
+  if (!ioRef || !token) return;
+  ioRef.sockets.sockets.forEach((s) => {
+    if (s.data.token === token) s.disconnect(true);
+  });
+};
+
+// Two people just became connected (request accepted) or visible to each other again
+// (unblocked). Nobody "came online", so no normal presence notice is sent. Tell EACH of them
+// whether the OTHER one is online right now, so both sides show the same status at once.
+const syncPresence = async (a, b) => {
+  try {
+    if (!ioRef || !(await areConnected(a, b))) return;
+    ioRef.to(`user:${a}`).emit("presence", { userId: String(b), online: online.has(String(b)) });
+    ioRef.to(`user:${b}`).emit("presence", { userId: String(a), online: online.has(String(a)) });
+  } catch (err) {
+    console.error("syncPresence error:", err.message);
+  }
+};
+
 // Reads one cookie value from the raw "Cookie" header text
 const readCookie = (header = "", name) => {
   for (const part of header.split(";")) {
@@ -55,6 +80,8 @@ const initializeSocket = (server) => {
     },
   });
 
+  ioRef = io;
+
   // ---- Login check: runs once for every new connection ----
   io.use(async (socket, next) => {
     try {
@@ -66,6 +93,7 @@ const initializeSocket = (server) => {
       if (!user) return next(new Error("Please login again"));
 
       socket.data.user = user;          // who this connection really is
+      socket.data.token = token;        // which login it belongs to (used to close it on logout)
       socket.data.rooms = new Set();    // rooms this connection was allowed to join
       socket.data.sentAt = [];          // times of recent messages (spam limit)
       next();
@@ -233,4 +261,4 @@ const initializeSocket = (server) => {
   });
 };
 
-module.exports = { initializeSocket, filterOnline };
+module.exports = { initializeSocket, filterOnline, syncPresence, disconnectByToken };

@@ -7,6 +7,7 @@ const ConnectionRequest = require("../models/connectionRequest.model");
 const UserDevTinder = require("../models/user.model");
 const { sendConnectionRequestEmail, sendConnectionAcceptedEmail } = require("../utils/emailService");
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
+const { syncPresence } = require("../utils/chatSocket");
 const { isPremiumNow, takeFreeSwipe, giveBackSwipe, FREE_SWIPES_PER_DAY } = require("../utils/swipeLimit");
 
 // Only these fields of another person are ever sent to the browser
@@ -144,6 +145,9 @@ connectionRouter.post("/request/review/:status/:requestId", userAuth, async (req
         await connectionAllowed.save();
 
         if (status === "accepted") {
+          // Both people may already be online: tell each one the other's status right now
+          syncPresence(req.user._id, connectionAllowed.fromUserId);
+
           // The accepter is the logged-in user (req.user), so only the sender needs one lookup
           const fromUser = await UserDevTinder.findById(connectionAllowed.fromUserId);
           if (fromUser) {
