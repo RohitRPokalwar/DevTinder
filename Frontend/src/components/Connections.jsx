@@ -101,7 +101,16 @@ const Connections = () => {
         fetchBlocked();
     }, [])
 
+    const [query, setQuery] = useState("");   // the search box: matches a name or a skill
+
     if (!connections) return <Loader text="Loading your connections" />;
+
+    const q = query.trim().toLowerCase();
+    const shown = q
+        ? connections.filter((c) =>
+              (c.firstName + " " + (c.lastName || "")).toLowerCase().includes(q) ||
+              (c.skills || []).some((s) => String(s).toLowerCase().includes(q)))
+        : connections;
 
     return (
         <div className="flex flex-col items-center my-10 gap-10">
@@ -114,19 +123,35 @@ const Connections = () => {
                         <button className="btn btn-ghost btn-xs" onClick={() => setNotice("")}>OK</button>
                     </div>
                 )}
+                {connections.length > 0 && (
+                    <div className="flex w-full max-w-6xl flex-col items-center gap-2 px-4">
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search by name or skill"
+                            aria-label="Search your connections"
+                            className="input input-bordered w-full max-w-md rounded-full px-5"
+                        />
+                        <p className="eyebrow">
+                            {q ? shown.length + " of " + connections.length : connections.length} {connections.length === 1 ? "connection" : "connections"}
+                        </p>
+                    </div>
+                )}
                 {connections.length === 0 ? (
                     <div className="alert alert-info max-w-md shadow-md text-center mt-4">
                         <span>No active connections yet. Start swiping on the feed to find matches!</span>
                     </div>
                 ) : (
                     <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full px-4">
-                        {connections.map((connection) => (
-                            <div key={connection._id} className="card bg-base-200 w-full max-w-full md:card-side lg:w-[calc(50%-0.75rem)] shadow-xl hover:shadow-2xl transition-all duration-300">
-                                <figure className="relative md:w-2/5 md:shrink-0">
+                        {shown.length === 0 && <p className="opacity-70">No one matches "{query}".</p>}
+                        {shown.map((connection) => (
+                            <div key={connection._id} className="card bg-base-200 w-full max-w-full md:card-side lg:w-[calc(50%-0.75rem)] xl:flex-col xl:w-[calc(33.333%-1rem)] shadow-xl hover:shadow-2xl transition-all duration-300">
+                                <figure className="relative md:w-2/5 md:shrink-0 xl:w-full">
                                     <img
                                         src={connection.photoUrl}
                                         alt="Profile"
-                                        className="h-60 w-full object-cover md:h-full"
+                                        className="h-60 w-full object-cover md:h-full xl:h-56"
                                     />
                                     {onlineIds.includes(connection._id) && (
                                         <div className="absolute top-2 left-2 badge badge-success gap-1 w-auto! h-auto!">● Online</div>
@@ -194,17 +219,17 @@ const Connections = () => {
             {suggestions.length > 0 && (
                 <div className="flex flex-col items-center gap-6 w-full border-t border-base-300 pt-10 mt-6">
                     <div className="text-center">
-                        <h2 className="text-3xl font-extrabold text-secondary">People You May Know</h2>
+                        <h2 className="font-serif text-3xl sm:text-4xl"><span className="eyebrow mb-1 block">(02) Discover</span>People you <em className="text-primary">may know</em></h2>
                         <p className="text-base-content/60 text-sm mt-1">Suggested based on your mutual connections</p>
                     </div>
                     <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full px-4">
                         {suggestions.map((user) => (
-                            <div key={user._id} className="card bg-base-200 w-full max-w-full md:card-side lg:w-[calc(50%-0.75rem)] shadow-xl hover:shadow-2xl transition-all duration-300">
-                                <figure className="relative md:w-2/5 md:shrink-0">
+                            <div key={user._id} className="card bg-base-200 w-full max-w-full md:card-side lg:w-[calc(50%-0.75rem)] xl:flex-col xl:w-[calc(33.333%-1rem)] shadow-xl hover:shadow-2xl transition-all duration-300">
+                                <figure className="relative md:w-2/5 md:shrink-0 xl:w-full">
                                     <img
                                         src={user.photoUrl}
                                         alt="Profile"
-                                        className="h-60 w-full object-cover md:h-full"
+                                        className="h-60 w-full object-cover md:h-full xl:h-56"
                                     />
                                     {user.isPremium && (
                                         <div className="absolute top-2 right-2 badge badge-warning w-auto! h-auto!">Premium</div>
