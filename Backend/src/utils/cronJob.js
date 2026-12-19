@@ -77,3 +77,17 @@ cron.schedule("0 9 * * *", async () => {
     console.error("Cron: Daily digest failed:", err.message);
   }
 });
+
+// Every day at 00:05: premium that has run out is switched off.
+// (The perks also check premiumUntil themselves, so a missed run cannot give free premium.)
+cron.schedule("5 0 * * *", async () => {
+  try {
+    const result = await User.updateMany(
+      { isPremium: true, premiumUntil: { $lt: new Date() } },   // premium whose end date has passed
+      { $set: { isPremium: false } }
+    );
+    console.log("Cron: premium expired for", result.modifiedCount, "users");
+  } catch (err) {
+    console.error("Cron: premium expiry failed:", err.message);
+  }
+});

@@ -15,6 +15,7 @@ const connectionRequest = require("../models/connectionRequest.model");
 const UserDevTinder = require("../models/user.model");
 const PriorityQueue = require("../utils/PriorityQueue");
 const { getBlockedIds } = require("../utils/blockHelpers");
+const { isPremiumNow } = require("../utils/swipeLimit");
 
 // Only these fields of another person are ever sent to the browser
 const PUBLIC_FIELDS = "firstName lastName photoUrl about skills isPremium age gender";
@@ -196,6 +197,10 @@ userRouter.get("/user/feed" , userAuth , async (req , res)=>{
         // ---- Optional filters: ?skills=React,Node.js&minAge=20&maxAge=30 ----
         const filters = [];
         if (req.query.skills !== undefined) {
+            // The skills filter is a Premium feature (the age filter stays free)
+            if (!isPremiumNow(loggedInUser)) {
+                return res.status(403).send("ERROR: The skills filter is a Premium feature");
+            }
             const wanted = String(req.query.skills).split(",").map(s => s.trim()).filter(Boolean).slice(0, 5);
             if (wanted.some(s => s.length > 40)) {
                 return res.status(400).send("ERROR: Each skill must be 40 characters or less");

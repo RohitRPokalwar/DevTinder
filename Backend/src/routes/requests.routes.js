@@ -7,6 +7,7 @@ const ConnectionRequest = require("../models/connectionRequest.model");
 const UserDevTinder = require("../models/user.model");
 const { sendConnectionRequestEmail, sendConnectionAcceptedEmail } = require("../utils/emailService");
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
+const { isPremiumNow, takeFreeSwipe, giveBackSwipe, FREE_SWIPES_PER_DAY } = require("../utils/swipeLimit");
 
 // Only these fields of another person are ever sent to the browser
 const PUBLIC_FIELDS = "firstName lastName photoUrl about skills isPremium age gender";
@@ -73,7 +74,24 @@ connectionRouter.post("/request/send/:status/:toUserId", userAuth, async (req, r
         } else {
             connectionRequest = new ConnectionRequest({ fromUserId, toUserId, status });
         }
-        await connectionRequest.save();
+
+        // 5b. Free users get a limited number of "interested" swipes per day.
+        //     Premium users and "ignore" swipes are never limited.
+        //     The swipe is counted here (after every check passed, just before saving).
+        let counted = false;
+        if (status === "interested" && !isPremiumNow(fromUser)) {
+            if (!(await takeFreeSwipe(fromUserId))) {
+                throw new Error(`Daily limit of ${FREE_SWIPES_PER_DAY} swipes reached. Go Premium for unlimited swipes.`);
+            }
+            counted = true;
+        }
+
+        try {
+            await connectionRequest.save();
+        } catch (saveErr) {
+            if (counted) await giveBackSwipe(fromUserId);   // the save failed: do not charge the swipe
+            throw saveErr;                                    // the outer catch builds the reply
+        }
 
         // 6. Email only when the status is "interested" (never for ignore)
         if (status === "interested") {
@@ -209,6 +227,11 @@ connectionRouter.post("/request/undo", userAuth, async (req, res) => {
 
         const person = await UserDevTinder.findById(last.toUserId).select(PUBLIC_FIELDS);
         await ConnectionRequest.deleteOne({ _id: last._id });
+
+        // Undoing an "interested" swipe gives today's free swipe back (premium users never used one)
+        if (last.status === "interested" && !isPremiumNow(req.user)) {
+            await giveBackSwipe(req.user._id);
+        }
 
         // Send the person back so the browser can put the card on top again
         res.json({ message: "Undone", user: person });

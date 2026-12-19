@@ -11,6 +11,7 @@ import Admin from "./components/Admin"
 import Chat from "./components/Chat"
 import ProfileView from "./components/ProfileView"
 import Settings from "./components/Settings"
+import Premium from "./components/Premium"
 import {Provider} from "react-redux"
 import appStore from "./utils/appStore";
 import VerifyEmail from "./components/VerifyEmail"
@@ -33,6 +34,7 @@ function App(){
           <Route path='/chat/:targetUserId' element={<Chat/>}/>
           <Route path="user/:userId" element={<ProfileView/>}/>
           <Route path="settings" element={<Settings/>}/>
+          <Route path="premium" element={<Premium/>}/>
           <Route path="verify-email/:token" element={<VerifyEmail/>}/>
       </Route>
     </Routes> 

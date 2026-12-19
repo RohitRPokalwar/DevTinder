@@ -85,6 +85,12 @@ const Navbar = () => {
                 Requests
               </Link>
             </li>
+            <li>
+              <Link to="/premium" className="justify-between">
+                Premium
+                {user?.isPremium && <span className="badge badge-success badge-sm">Active</span>}
+              </Link>
+            </li>
             <li><Link to="/settings">Settings</Link></li>
             {user?.isAdmin && (
               <li>

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { addFeed, removeFeed, restoreFeed } from '../utils/feedSlice';
 import { useEffect, useState } from 'react';
 import UserCard from './UserCard';
+import { Link } from 'react-router';
 
 function Feed() {
   const feed=useSelector((store)=>store.feed)
@@ -63,7 +64,8 @@ function Feed() {
     } catch (err) {
       // Unverified email: the server refused, so keep the card and say why
       const text = String(err.response?.data || "");
-      if (text.includes("verify your email")) {
+      // Daily limit reached: keep the card and show the message (a link to /premium is shown below)
+      if (text.includes("verify your email") || text.includes("Daily limit")) {
         setMessage(text.replace(/^ERROR\s*:\s*/, ""));
         return;
       }
@@ -131,7 +133,15 @@ function Feed() {
         <button className="btn btn-ghost btn-sm" onClick={clearFilters}>Clear</button>
         <button className="btn btn-outline btn-sm" onClick={undoSwipe}>↩ Undo</button>
       </div>
-      {message && <p className="text-red-500 text-sm">{message}</p>}
+      {message && (
+        <p className="text-red-500 text-sm">
+          {message}
+          {/* Messages from the server that mention Premium get a link to the pricing page */}
+          {message.includes("Premium") && (
+            <> <Link to="/premium" className="link link-primary">See Premium</Link></>
+          )}
+        </p>
+      )}
 
       {feed && feed.length > 0 ? (
         <div className="flex flex-col items-center gap-3">

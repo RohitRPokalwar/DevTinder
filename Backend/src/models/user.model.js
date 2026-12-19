@@ -62,6 +62,16 @@ const userSchema = new mongoose.Schema(
     membershipType: {
       type: String,
     },
+    premiumUntil:{
+      type:Date,
+    },
+    swipeDay:{
+      type:String,
+    },
+    swipeCount:{
+      type:Number,
+      default:0,
+    },
     photoUrl: {
       type: String,
       default: "https://geographyandyou.com/images/user-profile.png",

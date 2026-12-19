@@ -18,7 +18,7 @@ const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/auth.middleware");
 const { validateEditProfileData } = require("../utils/validation");
 const UserDevTinder = require("../models/user.model");
-const LRUCache = require("../utils/LRUCache");
+const profileCache = require("../utils/profileCache");   // shared cache (the webhook clears entries too)
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
 const ConnectionRequest = require("../models/connectionRequest.model");
 const Message = require("../models/message.model");
@@ -42,7 +42,6 @@ const detectImageType = (buf) => {
 };
 
 // In-memory cache for public profiles (max 100)
-const profileCache = new LRUCache(100);
 
 // ---------- SOMEONE'S PUBLIC PROFILE ----------
 profileRouter.get("/profile/view/:userId", userAuth, async (req, res) => {

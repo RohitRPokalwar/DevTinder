@@ -16,6 +16,7 @@ const { rateLimit } = require("express-rate-limit");
 const http = require("http");
 const initalizeSocket = require("./utils/chatSocket").initializeSocket;
 const oauthRouter = require("./routes/oauth.routes");
+const { handleWebhook } = require("./payment/webhook");   // the signed webhook that switches premium on
 
 require("./utils/cronJob");
 
@@ -27,6 +28,11 @@ if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 // Security headers (clickjacking, MIME sniffing, etc.)
 app.use(helmet());
+
+// The payment webhook needs the EXACT raw bytes (its signature is calculated over them),
+// so it is mounted BEFORE express.json() and uses express.raw().
+// No CORS or login here: it is server-to-server, and the signature is the protection.
+app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "10kb" }), handleWebhook);
 
 // Only these exact sites may call the API with cookies:
 // local dev + FRONTEND_URL + any extra comma-separated sites in CORS_ORIGINS (.env)
@@ -63,7 +69,7 @@ const actionLimiter = rateLimit({
     legacyHeaders: false,
     message: "ERROR : Too many attempts, please try again in a few minutes",
 });
-app.use(["/api/profile/photo", "/api/report", "/api/profile/delete"], actionLimiter);
+app.use(["/api/profile/photo", "/api/report", "/api/profile/delete", "/api/payment"], actionLimiter);
 
 // Serve the uploaded photos. cross-origin: the frontend may be on another site.
 app.use("/api/uploads", express.static(uploadsDir, {
@@ -83,6 +89,8 @@ const userRouter = require("./routes/user.routes")         // feed, connections,
 const adminRouter = require("./routes/admin.routes")       // admin email settings
 const chatRouter = require("./routes/chat.routes");        // chat history
 const safetyRouter = require("./routes/safety.routes");    // block and report
+const paymentRouter = require("./routes/payment.routes");  // premium: create order, my status
+const mockGatewayRouter = require("./payment/mockGateway.routes"); // the FAKE gateway (off in production)
 
 // Every route starts with /api, e.g. /login becomes /api/login
 app.use("/api", authRouter);
@@ -93,6 +101,8 @@ app.use("/api", adminRouter);
 app.use("/api", chatRouter);
 app.use("/api", safetyRouter);
 app.use("/api", oauthRouter);   // GitHub sign-in: after cookieParser and the rate limiters
+app.use("/api", paymentRouter);
+app.use("/api", mockGatewayRouter);
 
 // Unknown /api address -> a short text reply (same "ERROR : ..." style as the routes)
 app.use("/api", (req, res) => {
