@@ -16,7 +16,7 @@ function Settings() {
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
 
-  const usesGithub = Boolean(user?.githubId);
+  const usesGithub = Boolean(user?.usesGithub);
 
   const close = () => {
     setOpen(false);

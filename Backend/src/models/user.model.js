@@ -132,6 +132,9 @@ userSchema.set("toJSON", {
     delete ret.passwordResetExpires;
     delete ret.emailVerifyToken;
     delete ret.emailVerifyExpires;
+    // The GitHub id is private: the browser only learns "signed in with GitHub: yes or no"
+    ret.usesGithub = Boolean(ret.githubId);
+    delete ret.githubId;
     return ret;
   },
 });
