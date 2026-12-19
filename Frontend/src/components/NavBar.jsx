@@ -52,7 +52,9 @@ const Navbar = () => {
       <div className="flex-1">
         <Link to="/" className="btn btn-ghost text-xl">DEVTinder</Link>
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-2 items-center">
+        {/* Always-visible way back to the feed */}
+        {user && <Link to="/" className="btn btn-ghost btn-sm">Feed</Link>}
         {user && <div className="dropdown dropdown-end flex ">
           <p>Welcome , {user.firstName}</p>
           <div tabIndex={0} role="button" className={`btn btn-ghost btn-circle avatar ${unreadTotal > 0 ? "indicator" : ""}`}>
@@ -68,6 +70,7 @@ const Navbar = () => {
           <ul
             tabIndex="-1"
             className="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow">
+            <li><Link to="/">Feed</Link></li>
             <li>
               <Link to="/profile" className="justify-between">
                 Profile
