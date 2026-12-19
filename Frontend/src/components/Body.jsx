@@ -38,15 +38,18 @@ function Body() {
     fetchUser();
   },[])
 
+  // Feed and Chat fill exactly one screen (no page scroll); the footer stays at the bottom if there is room
+  const oneScreen = location.pathname === "/" || location.pathname.startsWith("/chat/");
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className={oneScreen ? "h-dvh overflow-hidden flex flex-col" : "min-h-screen flex flex-col"}>
       <Navbar />
 
-      <main className="flex-1">
+      <main className={oneScreen ? "flex-1 min-h-0 overflow-y-auto flex flex-col" : "flex-1"}>
         <Outlet />
       </main>
 
-      <Footer />
+      <Footer hideIfShort={oneScreen} />
     </div>
   );
 }

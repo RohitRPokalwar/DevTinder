@@ -120,7 +120,7 @@ const Connections = () => {
                 ) : (
                     <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full px-4">
                         {connections.map((connection) => (
-                            <div key={connection._id} className="card bg-base-200 w-92 shadow-xl hover:shadow-2xl transition-all duration-300">
+                            <div key={connection._id} className="card bg-base-200 w-92 max-w-full shadow-xl hover:shadow-2xl transition-all duration-300">
                                 <figure className="relative">
                                     <img
                                         src={connection.photoUrl}
@@ -202,7 +202,7 @@ const Connections = () => {
                     </div>
                     <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full px-4">
                         {suggestions.map((user) => (
-                            <div key={user._id} className="card bg-base-200 w-92 shadow-xl hover:shadow-2xl transition-all duration-300">
+                            <div key={user._id} className="card bg-base-200 w-92 max-w-full shadow-xl hover:shadow-2xl transition-all duration-300">
                                 <figure className="relative">
                                     <img
                                         src={user.photoUrl}

@@ -75,8 +75,8 @@ function Admin() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center gap-6 bg-base-200 py-10">
-      <div className="card bg-base-100 w-96 shadow-xl">
+    <div className="min-h-screen flex flex-col justify-center items-center gap-6 bg-base-200 py-10 px-4">
+      <div className="card bg-base-100 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl">Admin Panel</h2>
 

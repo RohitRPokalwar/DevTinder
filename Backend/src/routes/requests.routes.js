@@ -8,7 +8,7 @@ const UserMatchStack = require("../models/user.model");
 const { sendConnectionRequestEmail, sendConnectionAcceptedEmail } = require("../utils/emailService");
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
 const { syncPresence } = require("../utils/chatSocket");
-const { isPremiumNow, takeFreeSwipe, giveBackSwipe, FREE_SWIPES_PER_DAY } = require("../utils/swipeLimit");
+const { isPremiumNow, takeFreeSwipe, giveBackSwipe, swipesLeftToday, FREE_SWIPES_PER_DAY } = require("../utils/swipeLimit");
 
 // Only these fields of another person are ever sent to the browser
 const PUBLIC_FIELDS = "firstName lastName photoUrl about skills isPremium age gender";
@@ -49,6 +49,12 @@ connectionRouter.post("/request/send/:status/:toUserId", userAuth, async (req, r
             throw new Error("You cannot connect with this user.");
         }
 
+        // 3c. Free users who used all their daily swipes cannot swipe at all today: no "interested" and no "ignore".
+        //     (Checked first, so even passing is refused until tomorrow or Premium.)
+        if (!isPremiumNow(fromUser) && swipesLeftToday(fromUser) === 0) {
+            throw new Error(`Daily limit of ${FREE_SWIPES_PER_DAY} swipes reached. Go Premium for unlimited swipes.`);
+        }
+
         // 4. Is there already a REAL request between the two (either direction)?
         //    Ignore records do not count: they only hide the person for the one who ignored.
         const blocking = await ConnectionRequest.findOne({
@@ -77,7 +83,7 @@ connectionRouter.post("/request/send/:status/:toUserId", userAuth, async (req, r
         }
 
         // 5b. Free users get a limited number of "interested" swipes per day.
-        //     Premium users and "ignore" swipes are never limited.
+        //     Premium users are never limited. (Once the limit is used up, "ignore" is refused too: see 3c.)
         //     The swipe is counted here (after every check passed, just before saving).
         let counted = false;
         if (status === "interested" && !isPremiumNow(fromUser)) {

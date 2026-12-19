@@ -18,6 +18,7 @@ function Feed() {
   const [form, setForm] = useState({ skills: "", minAge: "", maxAge: "" });
   const [active, setActive] = useState({ skills: "", minAge: "", maxAge: "" });
   const [message, setMessage] = useState("");
+  const [showFilters, setShowFilters] = useState(false);   // filter panel is closed by default (saves room on phones)
   const [limitMsg, setLimitMsg] = useState("");   // text of the "daily limit" popup (empty = closed)
 
   // Only the filled filters are sent: ?skills=React,Go&minAge=20&maxAge=30
@@ -101,8 +102,32 @@ function Feed() {
       .catch((err) => console.error(err));
   },[dispatch])
 
+  // overflow-x-clip below: a card flying off the side must never make the page wider than the screen
   return (
-    <div className="flex flex-col items-center gap-4 py-4 min-h-[80vh]">
+    <div className="flex items-center justify-center gap-6 xl:gap-12 px-4 py-3 flex-1 overflow-x-clip">
+      {/* Laptop only: left column, my own stack */}
+      <aside className="hidden lg:flex flex-col gap-3 w-64 shrink-0 rounded-box bg-base-200 border border-base-content/10 p-4 self-center">
+        <p className="text-xs uppercase tracking-wide opacity-60">Your stack</p>
+        {user && (
+          <>
+            <div className="flex items-center gap-3">
+              <div className="avatar"><div className="w-12 rounded-full"><img alt="You" src={user.photoUrl} /></div></div>
+              <p className="font-serif text-lg leading-tight">{user.firstName} {user.lastName}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(user.skills || []).length === 0 && <span className="text-sm opacity-60">No skills added yet.</span>}
+              {(user.skills || []).map((s) => (
+                <span key={s} className="rounded-md bg-base-300 px-2 py-0.5 font-mono text-[11px]">{s}</span>
+              ))}
+            </div>
+            <Link to="/profile" className="btn btn-sm btn-outline mt-1">Edit profile</Link>
+          </>
+        )}
+        <p className="text-xs opacity-60">People who share your skills are highlighted on their card.</p>
+      </aside>
+
+      {/* Middle: the card (and, on phones, the filter bar) */}
+      <div className="flex flex-col items-center justify-center gap-3 min-w-0">
       {/* Shown only when the server says the email is not verified (=== false, not just falsy) */}
       {user && user.isEmailVerified === false && (
         <div className="alert alert-warning max-w-xl">
@@ -114,29 +139,38 @@ function Feed() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-end justify-center gap-2">
-        <input
-          className="input input-bordered input-sm w-48"
-          placeholder="Skills: React, Go"
-          value={form.skills}
-          onChange={(e) => setForm({ ...form, skills: e.target.value })}
-        />
-        <input
-          className="input input-bordered input-sm w-24"
-          type="number" min="18" max="100" placeholder="Min age"
-          value={form.minAge}
-          onChange={(e) => setForm({ ...form, minAge: e.target.value })}
-        />
-        <input
-          className="input input-bordered input-sm w-24"
-          type="number" min="18" max="100" placeholder="Max age"
-          value={form.maxAge}
-          onChange={(e) => setForm({ ...form, maxAge: e.target.value })}
-        />
-        <button className="btn btn-primary btn-sm" onClick={applyFilters}>Filter</button>
-        <button className="btn btn-ghost btn-sm" onClick={clearFilters}>Clear</button>
-        <button className="btn btn-outline btn-sm" onClick={undoSwipe}>↩ Undo</button>
+      {/* Top bar: filters (closed by default) and undo. The filter panel floats over the card so the page height never changes */}
+      <div className="relative flex items-center gap-2 lg:hidden">
+        <button className="btn btn-sm btn-ghost gap-1" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+          Filters
+          {(active.skills || active.minAge || active.maxAge) && <span className="h-2 w-2 rounded-full bg-primary" aria-label="filters on" />}
+          <span className="text-xs opacity-60">{showFilters ? "▴" : "▾"}</span>
+        </button>
+        <button className="btn btn-sm btn-ghost" onClick={undoSwipe}>↩ Undo</button>
+      {showFilters && (
+        <div className="absolute top-full left-1/2 -translate-x-1/2 z-20 mt-1 flex flex-wrap items-end justify-center gap-2 p-3 w-[min(92vw,26rem)] rounded-box bg-base-200 border border-base-content/15 shadow-xl">
+          <input
+            className="input input-bordered input-sm w-48"
+            placeholder="Skills: React, Go"
+            value={form.skills}
+            onChange={(e) => setForm({ ...form, skills: e.target.value })}
+          />
+          <input
+            className="input input-bordered input-sm w-24"
+            type="number" min="18" max="100" placeholder="Min age"
+            value={form.minAge}
+            onChange={(e) => setForm({ ...form, minAge: e.target.value })}
+          />
+          <input
+            className="input input-bordered input-sm w-24"
+            type="number" min="18" max="100" placeholder="Max age"
+            value={form.maxAge}
+            onChange={(e) => setForm({ ...form, maxAge: e.target.value })}
+          />
+          <button className="btn btn-primary btn-sm" onClick={applyFilters}>Apply</button>
+          <button className="btn btn-ghost btn-sm" onClick={clearFilters}>Clear</button>
+        </div>
+      )}
       </div>
       {message && (
         <p className="text-red-500 text-sm">
@@ -154,7 +188,7 @@ function Feed() {
           <div className="modal-box text-center">
             <h3 className="font-bold text-lg">Daily limit reached</h3>
             <p className="py-4">{limitMsg}</p>
-            <div className="modal-action justify-center">
+            <div className="modal-action justify-center flex-wrap gap-2">
               <button className="btn btn-ghost" onClick={() => setLimitMsg("")}>Not now</button>
               <Link to="/premium" className="btn btn-primary">Go Premium</Link>
             </div>
@@ -164,12 +198,54 @@ function Feed() {
       )}
 
       {feed && feed.length > 0 ? (
-        <div className="flex flex-col items-center gap-3">
-          <UserCard user={feed[0]} sendRequest={sendRequest} />
-        </div>
+        <UserCard key={feed[0]._id} user={feed[0]} sendRequest={sendRequest} behind={feed.length - 1} />
       ) : (
-        <h1 className="text-3xl font-bold">No New Users Found</h1>
+        <div className="mt-10 max-w-xs text-center">
+          <h1 className="font-serif text-2xl">That is everyone for now</h1>
+          <p className="mt-2 text-sm opacity-70">
+            You have seen all the developers that match. Check back later, or loosen your filters.
+          </p>
+          {(active.skills || active.minAge || active.maxAge) && (
+            <button className="btn btn-sm btn-outline mt-4" onClick={clearFilters}>Clear filters</button>
+          )}
+        </div>
       )}
+      </div>
+
+      {/* Laptop only: right column, filters (always open), undo and shortcuts */}
+      <aside className="hidden lg:flex flex-col gap-3 w-64 shrink-0 rounded-box bg-base-200 border border-base-content/10 p-4 self-center">
+        <p className="text-xs uppercase tracking-wide opacity-60">Filters</p>
+        <input
+          className="input input-bordered input-sm w-full"
+          placeholder="Skills: React, Go"
+          value={form.skills}
+          onChange={(e) => setForm({ ...form, skills: e.target.value })}
+        />
+        <div className="flex gap-2">
+          <input
+            className="input input-bordered input-sm w-full"
+            type="number" min="18" max="100" placeholder="Min age"
+            value={form.minAge}
+            onChange={(e) => setForm({ ...form, minAge: e.target.value })}
+          />
+          <input
+            className="input input-bordered input-sm w-full"
+            type="number" min="18" max="100" placeholder="Max age"
+            value={form.maxAge}
+            onChange={(e) => setForm({ ...form, maxAge: e.target.value })}
+          />
+        </div>
+        <div className="flex gap-2">
+          <button className="btn btn-primary btn-sm flex-1" onClick={applyFilters}>Apply</button>
+          <button className="btn btn-ghost btn-sm flex-1" onClick={clearFilters}>Clear</button>
+        </div>
+        <button className="btn btn-sm btn-ghost justify-start" onClick={undoSwipe}>↩ Undo last swipe</button>
+        <div className="border-t border-base-content/10 pt-3 text-xs opacity-70 leading-relaxed">
+          <p><kbd className="kbd kbd-xs">←</kbd> pass</p>
+          <p><kbd className="kbd kbd-xs">→</kbd> interested</p>
+          <p>Click the card for the full profile.</p>
+        </div>
+      </aside>
     </div>
   );
 }

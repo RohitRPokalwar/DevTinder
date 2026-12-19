@@ -4,7 +4,8 @@
 //   takeFreeSwipe(userId)   use one of today's free "interested" swipes (false = limit reached)
 //   giveBackSwipe(userId)   give one back (undo, or a save that failed)
 //   swipesLeftToday(user)   how many free swipes remain today
-// Free users get FREE_SWIPES_PER_DAY "interested" swipes a day. Ignoring someone is unlimited.
+// Free users get FREE_SWIPES_PER_DAY "interested" swipes a day. Passing does not use one up,
+// but once all are used, passing is refused too until tomorrow (or Premium).
 
 const User = require("../models/user.model");
 

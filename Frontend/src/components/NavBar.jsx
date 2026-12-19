@@ -64,7 +64,7 @@ const Navbar = () => {
         {/* Always-visible way back to the feed */}
         {user && <Link to="/" className="btn btn-ghost btn-sm">Feed</Link>}
         {user && <div className="dropdown dropdown-end flex ">
-          <p>Welcome , {user.firstName}</p>
+          <p className="hidden sm:block self-center">Welcome , {user.firstName}</p>
           <div tabIndex={0} role="button" className={`btn btn-ghost btn-circle avatar ${unreadTotal > 0 ? "indicator" : ""}`}>
             {unreadTotal > 0 && (
               <span className="indicator-item badge badge-secondary badge-sm">{unreadTotal > 99 ? "99+" : unreadTotal}</span>

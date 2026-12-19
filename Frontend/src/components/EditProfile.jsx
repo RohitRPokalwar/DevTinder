@@ -71,9 +71,9 @@ function EditProfile({user}) {
   };
 
   return (
-    <div className='flex justify-center mx-10'>
-    <div className="flex justify-center items-center min-h-[80vh] mx-10">
-      <div className="card bg-base-200 w-96 shadow-xl">
+    <div className="flex flex-col items-center gap-6 my-4 mx-4 lg:flex-row lg:items-stretch lg:justify-center lg:my-0 lg:mx-10">
+    <div className="flex justify-center items-center lg:min-h-[80vh] lg:mx-10">
+      <div className="card bg-base-200 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl">Edit Profile</h2>
 

@@ -139,8 +139,8 @@ const ChatRoom = ({ targetUserId }) => {
     };
 
     return (
-        <div className="w-full max-w-2xl mx-auto border border-gray-600 my-5 h-[70vh] flex flex-col">
-            <div className="p-4 border-b border-gray-600 flex items-center gap-3">
+        <div className="w-full max-w-2xl mx-auto border border-gray-600 my-3 sm:my-5 h-[calc(100dvh-7rem)] min-h-[22rem] sm:h-[calc(100dvh-8rem)] sm:max-h-[44rem] flex flex-col">
+            <div className="p-3 sm:p-4 border-b border-gray-600 flex flex-wrap items-center gap-x-3 gap-y-2">
                 {target && (
                     <div className="avatar">
                         <div className="w-10 rounded-full">
@@ -148,14 +148,15 @@ const ChatRoom = ({ targetUserId }) => {
                         </div>
                     </div>
                 )}
-                <div className="flex-1">
-                    <h1 className="font-bold">
+                <div className="flex-1 min-w-0">
+                    <h1 className="font-bold truncate">
                         {target ? `${target.firstName} ${target.lastName || ""}` : "Chat"}
                     </h1>
                     <p className="text-xs opacity-70">
                         {peerTyping ? "typing…" : isOnline ? <span className="text-green-500">● Online</span> : "Offline"}
                     </p>
                 </div>
+                <div className="flex flex-wrap items-center justify-end gap-1 w-full sm:w-auto">
                 <Link to={`/user/${targetUserId}`} className="btn btn-ghost btn-sm">
                     Profile
                 </Link>
@@ -166,6 +167,7 @@ const ChatRoom = ({ targetUserId }) => {
                 <Link to="/connections" className="btn btn-ghost btn-sm">
                     Connections
                 </Link>
+                </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">

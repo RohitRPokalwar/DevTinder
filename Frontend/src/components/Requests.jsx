@@ -77,7 +77,7 @@ function Requests() {
 
     if (requests.length === 0) {
         return (
-            <div className="flex flex-col items-center my-10 gap-4">
+            <div className="flex flex-col items-center my-10 gap-4 px-4">
                 <h1 className="text-2xl">No Requests Found</h1>
                 {sentSection}
             </div>
@@ -85,12 +85,12 @@ function Requests() {
     }
 
     return (
-        <div className="flex flex-col items-center my-10 gap-6">
+        <div className="flex flex-col items-center my-10 gap-6 px-4">
             <h1 className="text-2xl font-bold">Requests</h1>
             {requests.map((request) => {
                 const sender = request.fromUserId;
                 return (
-                    <div key={request._id} className="card bg-base-200 w-96 shadow-xl">
+                    <div key={request._id} className="card bg-base-200 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
                         <figure>
                             <img
                                 src={sender.photoUrl}
