@@ -98,6 +98,7 @@ const userSchema = new mongoose.Schema(
       type: String,
     },
     isEmailVerified:    { type: Boolean, default: false },
+    githubId: { type: String },
     emailVerifyToken:   { type: String },
     emailVerifyExpires: { type: Date },
     passwordResetExpires: {
@@ -148,5 +149,5 @@ userSchema.methods.validatePassword = async function (passwordInputByUser) {
 };
 
 
-
+userSchema.index({ githubId: 1 }, { unique: true, sparse: true });
 module.exports = mongoose.model("UserDevTinder", userSchema);

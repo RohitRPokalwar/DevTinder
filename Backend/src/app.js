@@ -15,6 +15,7 @@ const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const http = require("http");
 const initalizeSocket = require("./utils/chatSocket").initializeSocket;
+const oauthRouter = require("./routes/oauth.routes");
 
 require("./utils/cronJob");
 
@@ -52,7 +53,7 @@ const authLimiter = rateLimit({
     legacyHeaders: false,
     message: "ERROR : Too many attempts, please try again in a few minutes",
 });
-app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password" , "/api/verify-email" , "/api/resend-verification"], authLimiter);
+app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password" , "/api/verify-email" , "/api/resend-verification" , "/api/auth"], authLimiter);
 
 // Uploads and reports: max 30 per 15 minutes per IP
 const actionLimiter = rateLimit({
@@ -91,6 +92,7 @@ app.use("/api", userRouter);
 app.use("/api", adminRouter);
 app.use("/api", chatRouter);
 app.use("/api", safetyRouter);
+app.use("/api", oauthRouter);   // GitHub sign-in: after cookieParser and the rate limiters
 
 // Unknown /api address -> a short text reply (same "ERROR : ..." style as the routes)
 app.use("/api", (req, res) => {

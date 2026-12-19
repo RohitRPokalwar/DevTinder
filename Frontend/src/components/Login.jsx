@@ -10,9 +10,14 @@ function Login() {
   const [lastName, setLastName] = useState("");
   const [emailId, setEmailId] = useState("");
   const [password, setPassword] = useState("");
-  const[errorMessage , setError]=useState("");
-  const dispatch=useDispatch();
-const navigate=useNavigate();
+  // GitHub sends the user back to /login?error=github when sign-in fails
+  const [errorMessage, setError] = useState(
+    new URLSearchParams(window.location.search).get("error") === "github"
+      ? "GitHub sign-in failed. Please try again."
+      : ""
+  );
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   // "Verify your email" popup shown right after a successful signup
   const [showVerify, setShowVerify] = useState(false);
@@ -167,6 +172,11 @@ const navigate=useNavigate();
               {isLoginForm ? "Login" : "Signup"}
             </button>
           </div>
+          {/* A plain link (not axios): the browser must navigate to GitHub */}
+          <a className="btn btn-outline w-full mt-3"
+            href={`${import.meta.env.VITE_API_URL || ""}/api/auth/github`}>
+            Continue with GitHub
+          </a>
           <p className="text-center mt-3">
             {isLoginForm ? "New to DevTinder?" : "Already have an account?"}{" "}
             <span

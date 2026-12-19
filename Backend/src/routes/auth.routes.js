@@ -9,23 +9,14 @@ const { userAuth } = require("../middlewares/auth.middleware");
 const { sendPasswordResetEmail, sendVerificationEmail } = require("../utils/emailService");
 const validator = require("validator");
 
-// One set of cookie rules for signup, login and logout (same lifetime as the 7-day token).
-// httpOnly: page scripts cannot read it. secure: HTTPS only (always in production).
-// sameSite: "lax" for one site; set COOKIE_SAMESITE=none if the frontend is on another domain.
-const sameSite = process.env.COOKIE_SAMESITE || "lax";
+// One set of cookie rules, shared with GitHub sign-in (see utils/cookieOptions.js)
+const cookieOptions = require("../utils/cookieOptions");
 // How slow the password hashing is (higher = safer but slower). Used by signup AND password reset.
 const BCRYPT_ROUNDS = 12;
 //Verification links will be work for 15min
 // A verification link works for 15Min; "resend" is allowed once per minute
 const VERIFY_TTL_MS = 15 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production" || sameSite === "none",
-  sameSite,
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-};
 
 const setVerifyToken=(user)=>{
   const rawToken=crypto.randomBytes(32).toString("hex");
