@@ -47,7 +47,7 @@ function Premium() {
     <div className="flex justify-center py-8 px-4">
       <div className="card bg-base-200 shadow-xl w-full max-w-xl">
         <div className="card-body gap-3">
-          <h2 className="card-title text-2xl">DevTinder Premium</h2>
+          <h2 className="card-title text-2xl">MatchStack Premium</h2>
 
           {status.isPremium ? (
             <div className="alert alert-success">

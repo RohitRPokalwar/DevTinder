@@ -10,12 +10,12 @@ const reportSchema = new mongoose.Schema(
   {
     reporterId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "UserDevTinder",
+      ref: "UserMatchStack",
       required: true,
     },
     reportedId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "UserDevTinder",
+      ref: "UserMatchStack",
       required: true,
     },
     reason: {

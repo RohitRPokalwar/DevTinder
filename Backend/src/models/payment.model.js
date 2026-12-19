@@ -10,7 +10,7 @@ const paymentSchema = new mongoose.Schema(   // the shape of one payment record
   {
     userId: {                                  // WHO is buying
       type: mongoose.Schema.Types.ObjectId,    // a MongoDB id
-      ref: "UserDevTinder",                    // it points to the user collection
+      ref: "UserMatchStack",                    // it points to the user collection
       required: true,                          // a payment without a user is not allowed
     },
     orderId: {                                 // the id the gateway gave us for this order

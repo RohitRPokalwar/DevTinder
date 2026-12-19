@@ -12,7 +12,7 @@ const userRouter=express.Router();
 
 const {userAuth} = require("../middlewares/auth.middleware");
 const connectionRequest = require("../models/connectionRequest.model");
-const UserDevTinder = require("../models/user.model");
+const UserMatchStack = require("../models/user.model");
 const PriorityQueue = require("../utils/PriorityQueue");
 const { getBlockedIds } = require("../utils/blockHelpers");
 const { isPremiumNow } = require("../utils/swipeLimit");
@@ -104,7 +104,7 @@ userRouter.get("/user/mutual-connections", userAuth, async (req, res) => {
 
         const suggestedUserIds = Array.from(mutualFriendsMap.keys());
 
-        const suggestedUsers = await UserDevTinder.find({
+        const suggestedUsers = await UserMatchStack.find({
             _id: { $in: suggestedUserIds }
         }).select(PUBLIC_FIELDS);
 
@@ -243,7 +243,7 @@ userRouter.get("/user/feed" , userAuth , async (req , res)=>{
             hideUsers.add(conn.toUserId.toString());
         });
 
-        const users=await UserDevTinder.find({
+        const users=await UserMatchStack.find({
             $and:[
                 {_id : {$nin:Array.from(hideUsers)}},
                 {_id : {$ne:loggedInUser._id}},

@@ -17,7 +17,7 @@ const crypto = require("crypto");
 const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/auth.middleware");
 const { validateEditProfileData } = require("../utils/validation");
-const UserDevTinder = require("../models/user.model");
+const UserMatchStack = require("../models/user.model");
 const profileCache = require("../utils/profileCache");   // shared cache (the webhook clears entries too)
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
 const ConnectionRequest = require("../models/connectionRequest.model");
@@ -65,7 +65,7 @@ profileRouter.get("/profile/view/:userId", userAuth, async (req, res) => {
         }
 
         // 2. Database: only public fields (no email, no password)
-        const user = await UserDevTinder.findById(userId).select(
+        const user = await UserMatchStack.findById(userId).select(
             "firstName lastName photoUrl about skills isPremium age gender"
         );
         if (!user) {
@@ -177,7 +177,7 @@ profileRouter.post("/profile/delete", userAuth, async (req, res) => {
         }
 
         // 2. Never leave the app without an admin
-        if (me.isAdmin && (await UserDevTinder.countDocuments({ isAdmin: true })) === 1) {
+        if (me.isAdmin && (await UserMatchStack.countDocuments({ isAdmin: true })) === 1) {
             throw new Error("You are the only admin. Make another admin first");
         }
 
@@ -195,7 +195,7 @@ profileRouter.post("/profile/delete", userAuth, async (req, res) => {
 
         // 5. The cached public profile, then the user itself (last)
         profileCache.delete(String(id));
-        await UserDevTinder.deleteOne({ _id: id });
+        await UserMatchStack.deleteOne({ _id: id });
 
         res.clearCookie("token", cookieOptions);
         res.json({ message: "Account deleted" });

@@ -61,7 +61,7 @@ oauthRouter.get("/auth/github/callback", async (req, res) => {
     const { access_token } = await tokenRes.json();
     if (!access_token) return fail(res);
 
-    const headers = { Authorization: `Bearer ${access_token}`, "User-Agent": "devtinder" };
+    const headers = { Authorization: `Bearer ${access_token}`, "User-Agent": "matchstack" };
     const gh = await (await ghFetch("https://api.github.com/user", { headers })).json();
     const emails = await (await ghFetch("https://api.github.com/user/emails", { headers })).json();
 

@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="Frontend/src/assets/react.svg" alt="DevTinder Logo" width="100"/>
-  <h1>🔥 DevTinder</h1>
+  <img src="Frontend/src/assets/react.svg" alt="MatchStack Logo" width="100"/>
+  <h1>🔥 MatchStack</h1>
   <p><strong>A Tinder-like social networking platform designed exclusively for Software Developers.</strong></p>
 
   ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
@@ -13,7 +13,7 @@
 ---
 
 ## 🚀 Overview
-DevTinder connects developers who share common tech stacks, coding interests, and professional circles. Unlike traditional dating apps based on appearance, matches here are curated based on technology skills and mutual networks to help you find your next co-founder, coding buddy, or mentor.
+MatchStack connects developers who share common tech stacks, coding interests, and professional circles. Unlike traditional dating apps based on appearance, matches here are curated based on technology skills and mutual networks to help you find your next co-founder, coding buddy, or mentor.
 
 ## ✨ Key Features
 * **Swipe-to-Match:** Intuitive interface to "Ignore" or show "Interest" in other developers.
@@ -23,7 +23,7 @@ DevTinder connects developers who share common tech stacks, coding interests, an
 * **Automated Daily Digests:** Background workers send out morning summaries of new connection requests via email.
 
 ## 🧠 Advanced Engineering (DSA Integration)
-This isn't just a basic CRUD app. DevTinder utilizes real-world Data Structures and Algorithms to optimize performance and recommendations:
+This isn't just a basic CRUD app. MatchStack utilizes real-world Data Structures and Algorithms to optimize performance and recommendations:
 1. **Graph Traversal (2 levels):** Looks two steps out in the social graph (your friends, then their friends) to find mutual friends.
 2. **Binary Max-Heaps:** Prioritizes and paginates feed recommendations based on matching tech stacks.
 3. **LRU Cache (Doubly Linked List + HashMap):** Caches popular profile views in-memory to drastically reduce database load.

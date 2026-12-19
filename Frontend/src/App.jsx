@@ -22,7 +22,7 @@ function App(){
     <BrowserRouter basename="/">
     <Routes>
       <Route path="/" element={<Body/>}>
-          {/* <Route index element={<h1>Welcome to DevTinder</h1>}/> */}
+          {/* <Route index element={<h1>Welcome to MatchStack</h1>}/> */}
            <Route index element={<Feed/>}/>
           <Route path="login" element={<Login/>}/>
           <Route path="profile" element={<Profile/>}/>

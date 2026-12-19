@@ -1,8 +1,8 @@
-# DevTinder - Full Project Documentation
+# MatchStack - Full Project Documentation
 
-Welcome to **DevTinder**, a Tinder-like networking application designed specifically for software developers. Instead of matches based on generic info, matches are curated based on technology stacks, experience, and mutual networks. 
+Welcome to **MatchStack**, a Tinder-like networking application designed specifically for software developers. Instead of matches based on generic info, matches are curated based on technology stacks, experience, and mutual networks. 
 
-This document serves as the comprehensive technical guide for the entire **DevTinder** project.
+This document serves as the comprehensive technical guide for the entire **MatchStack** project.
 
 ---
 
@@ -22,7 +22,7 @@ This document serves as the comprehensive technical guide for the entire **DevTi
 ---
 
 ## 1. Project Overview
-DevTinder connects developers who share common skills, coding interest, and professional circles. It provides swiping features ("Interested" or "Ignore"), connection requests reviews ("Accepted" or "Rejected"), and background digest systems. It also showcases strong CS fundamentals by integrating custom in-memory data structures (like Max-Heaps, Graphs, and LRU caches) directly into standard REST API endpoints.
+MatchStack connects developers who share common skills, coding interest, and professional circles. It provides swiping features ("Interested" or "Ignore"), connection requests reviews ("Accepted" or "Rejected"), and background digest systems. It also showcases strong CS fundamentals by integrating custom in-memory data structures (like Max-Heaps, Graphs, and LRU caches) directly into standard REST API endpoints.
 
 ---
 
@@ -47,9 +47,9 @@ DevTinder connects developers who share common skills, coding interest, and prof
 ## 3. Directory Structure
 
 ```text
-DevTinder/
+MatchStack/
 │
-├── DevTinderFrontend/          # React Client application
+├── Frontend/          # React Client application
 │   ├── src/
 │   │   ├── assets/             # Images & static graphics
 │   │   ├── components/         # React UI Components (Feed, Login, Connections, Admin, etc.)
@@ -111,8 +111,8 @@ Represents a developer account profile:
 
 ### 🔗 ConnectionRequest Model ([connectionRequest.js](file:///c:/Users/RRP/Downloads/DevTinder/src/models/connectionRequest.js))
 Models connection lines between two developers:
-* `fromUserId` (ObjectId, ref: `UserDevTinder`, indexes: 1)
-* `toUserId` (ObjectId, ref: `UserDevTinder`, indexes: 1)
+* `fromUserId` (ObjectId, ref: `UserMatchStack`, indexes: 1)
+* `toUserId` (ObjectId, ref: `UserMatchStack`, indexes: 1)
 * `status` (String, enum: `["pending", "accepted", "rejected", "interested"]`)
 * **Constraints:** Compound index `{ fromUserId: 1, toUserId: 1 }` prevents duplicates. A schema `pre-save` hook validates that developers cannot connect with themselves.
 
@@ -185,7 +185,7 @@ Nodemailer sends transactional email templates using the parameters defined in t
 
 The React application is modularly structured, leveraging **Tailwind v4** and **DaisyUI v5** for styling.
 
-### 🧩 Redux Store Configuration ([appStore.js](file:///c:/Users/RRP/Downloads/DevTinder/DevTinderFrontend/src/utils/appStore.js))
+### 🧩 Redux Store Configuration ([appStore.js](file:///c:/Users/RRP/Downloads/DevTinder/Frontend/src/utils/appStore.js))
 Manages global app states:
 * `user`: Stores the profile data of the logged-in user.
 * `feed`: Manages the feed recommendation stack.
@@ -219,7 +219,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=<your_email@gmail.com>
 SMTP_PASS=<your_gmail_app_password>
-EMAIL_FROM=DevTinder <your_email@gmail.com>
+EMAIL_FROM=MatchStack <your_email@gmail.com>
 FRONTEND_URL=http://localhost:5173
 ```
 
@@ -239,7 +239,7 @@ The server will start listening at `http://localhost:7777`.
 ### 3. Boot Frontend Client
 ```bash
 # Navigate to the frontend directory
-cd DevTinderFrontend
+cd Frontend
 
 # Install dependencies
 npm install
@@ -253,7 +253,7 @@ Open `http://localhost:5173` in your browser.
 
 ## 11. Interview Architecture Breakdown (What, How, Why)
 
-This section provides a highly structured breakdown of the entire DevTinder project. It is specifically designed to help you explain the project during technical interviews by covering **What** was built, **How** it was implemented, and **Why** specific engineering choices were made.
+This section provides a highly structured breakdown of the entire MatchStack project. It is specifically designed to help you explain the project during technical interviews by covering **What** was built, **How** it was implemented, and **Why** specific engineering choices were made.
 
 ### 1. The Frontend Architecture (Client-Side)
 **What it is:** A Single Page Application (SPA) where users can view profiles, swipe, manage connections, and update their profiles without the page reloading.
@@ -274,7 +274,7 @@ This section provides a highly structured breakdown of the entire DevTinder proj
 **What it is:** A NoSQL database storing user profiles, credentials, and the complex web of connection requests.
 *   **HOW:** We use **MongoDB** as the database and **Mongoose** as an Object Data Modeling (ODM) library in Node.js. We defined rigid Mongoose Schemas with built-in validation.
 *   **WHY:** 
-    *   *Why MongoDB?* User profiles in DevTinder have flexible, unstructured data (e.g., some users have 2 skills, some have 20; bios vary in length). A NoSQL document database like MongoDB is perfect for this.
+    *   *Why MongoDB?* User profiles in MatchStack have flexible, unstructured data (e.g., some users have 2 skills, some have 20; bios vary in length). A NoSQL document database like MongoDB is perfect for this.
     *   *Why Mongoose?* MongoDB is almost *too* flexible (it allows you to save anything). Mongoose adds a strict schema layer so we can enforce required fields, default values, and index data for faster querying (like indexing the `emailId` so logins are fast).
 
 ### 4. Authentication & Security

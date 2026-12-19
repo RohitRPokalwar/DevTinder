@@ -58,7 +58,7 @@ const Navbar = () => {
   return (
     <div className="navbar bg-base-200 shadow-sm">
       <div className="flex-1">
-        <Link to="/" className="btn btn-ghost text-xl">DEVTinder</Link>
+        <Link to="/" className="btn btn-ghost text-xl">MatchStack</Link>
       </div>
       <div className="flex gap-2 items-center">
         {/* Always-visible way back to the feed */}

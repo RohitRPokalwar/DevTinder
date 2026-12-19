@@ -10,7 +10,7 @@ require("dotenv").config({ path: "./src/config/.env" });
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 const connectDB = require("./src/config/database");
-const UserDevTinder = require("./src/models/user.model");
+const UserMatchStack = require("./src/models/user.model");
 const bcrypt = require("bcrypt");
 
 // 30 realistic (but invented) developer profiles. Names are common Indian names, not real people.
@@ -65,7 +65,7 @@ const seedUsers = async () => {
       process.exit(0);
     }
 
-    const already = await UserDevTinder.countDocuments({ emailId: /@example\.com$/ });
+    const already = await UserMatchStack.countDocuments({ emailId: /@example\.com$/ });
     if (already > 0) {
       console.log(`Found ${already} @example.com users already. Nothing was added.`);
       process.exit(0);
@@ -88,7 +88,7 @@ const seedUsers = async () => {
       isPremium: i % 6 === 0,
     }));
 
-    await UserDevTinder.insertMany(usersToInsert);
+    await UserMatchStack.insertMany(usersToInsert);
     console.log(`${usersToInsert.length} users inserted successfully!`);
     console.log("Login with any of them, for example priya.sharma@example.com");
     if (!process.env.SEED_PASSWORD) console.log(`Their password (shown once): ${password}`);

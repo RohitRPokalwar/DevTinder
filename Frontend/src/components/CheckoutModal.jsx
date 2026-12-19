@@ -149,7 +149,7 @@ function CheckoutModal({ order, onClose }) {
         {/* Header: who is asking for money, and how much */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="font-bold text-lg">DevTinder Premium</h3>
+            <h3 className="font-bold text-lg">MatchStack Premium</h3>
             <p className="text-xs opacity-70 break-all">Order {order.orderId}</p>
           </div>
           <div className="text-right">

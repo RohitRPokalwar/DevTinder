@@ -1,6 +1,6 @@
-# DevTinder: DSA Features for Tech Interviews
+# MatchStack: DSA Features for Tech Interviews
 
-This document outlines the top 3 high-impact Data Structures and Algorithms (DSA) features implemented (or conceptualized) in the **DevTinder** project. These are tailored to impress interviewers at top-tier companies like Bloomberg, showcasing strong CS fundamentals and system design thinking beyond standard CRUD operations.
+This document outlines the top 3 high-impact Data Structures and Algorithms (DSA) features implemented (or conceptualized) in the **MatchStack** project. These are tailored to impress interviewers at top-tier companies like Bloomberg, showcasing strong CS fundamentals and system design thinking beyond standard CRUD operations.
 
 ---
 
@@ -17,7 +17,7 @@ Instead of a standard chronological feed, users are served a curated feed based 
 *   Time Complexity (`O(N log K)`)
 
 **The Interview Pitch:**
-> *"In my DevTinder app, I wanted to move beyond basic database sorting. I implemented a scoring algorithm that weighs factors like shared tech stack and experience. To efficiently serve the top recommendations without sorting the entire database, I designed a **Max-Heap (Priority Queue)**. When generating the feed, I evaluate a batch of users, insert their compatibility scores into the Max-Heap, and pop off the top 'K' most compatible profiles. This optimizes feed generation and demonstrates an understanding of pagination and algorithmic time complexity beyond standard CRUD."*
+> *"In my MatchStack app, I wanted to move beyond basic database sorting. I implemented a scoring algorithm that weighs factors like shared tech stack and experience. To efficiently serve the top recommendations without sorting the entire database, I designed a **Max-Heap (Priority Queue)**. When generating the feed, I evaluate a batch of users, insert their compatibility scores into the Max-Heap, and pop off the top 'K' most compatible profiles. This optimizes feed generation and demonstrates an understanding of pagination and algorithmic time complexity beyond standard CRUD."*
 
 ---
 

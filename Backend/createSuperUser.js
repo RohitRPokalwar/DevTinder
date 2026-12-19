@@ -1,6 +1,6 @@
 /**
  * FILE: createSuperUser.js   (run from the Backend folder, TEST DATABASES ONLY)
- * SUMMARY: Creates a test admin (super@devtinder.com) and connects it to every user,
+ * SUMMARY: Creates a test admin (super@matchstack.com) and connects it to every user,
  * so you can try chat, requests and the admin panel quickly.
  * Safety: the password comes from SUPER_USER_PASSWORD (never written in code), it refuses
  * to run when NODE_ENV=production, and it needs the --yes flag after showing the database.
@@ -36,7 +36,7 @@ const createSuperUserAndConnect = async () => {
       process.exit(0);
     }
 
-    const email = "super@devtinder.com";
+    const email = "super@matchstack.com";
     let superUser = await User.findOne({ emailId: email });
 
     if (!superUser) {

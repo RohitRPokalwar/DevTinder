@@ -1,6 +1,6 @@
 /**
  * FILE: app.js  (Backend entry point)
- * SUMMARY: Starts the DevTinder backend. It loads secrets from .env, sets up
+ * SUMMARY: Starts the MatchStack backend. It loads secrets from .env, sets up
  * CORS/JSON/cookies, mounts all route files under /api, starts Socket.io chat
  * and the daily-email cron job, connects to MongoDB, then listens on port 7777.
  * REQUEST FLOW: browser -> CORS -> JSON + cookie parsing -> route -> database -> response

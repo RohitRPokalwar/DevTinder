@@ -180,7 +180,7 @@ function Login() {
             Continue with GitHub
           </a>
           <p className="text-center mt-3">
-            {isLoginForm ? "New to DevTinder?" : "Already have an account?"}{" "}
+            {isLoginForm ? "New to MatchStack?" : "Already have an account?"}{" "}
             <span
               className="text-primary cursor-pointer underline"
               onClick={() => {

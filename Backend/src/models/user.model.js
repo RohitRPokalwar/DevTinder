@@ -1,6 +1,6 @@
 /**
  * FILE: models/user.model.js
- * SUMMARY: Describes one DevTinder user (name, email, password hash, skills,
+ * SUMMARY: Describes one MatchStack user (name, email, password hash, skills,
  * premium/admin flags, password-reset fields) and the rules for saving it.
  * Also adds two helper methods: getJWT() makes a login token and
  * validatePassword() checks a typed password against the saved hash.
@@ -163,4 +163,5 @@ userSchema.methods.validatePassword = async function (passwordInputByUser) {
 
 
 userSchema.index({ githubId: 1 }, { unique: true, sparse: true });
-module.exports = mongoose.model("UserDevTinder", userSchema);
+// Mongoose stores this model in the collection "usermatchstacks"
+module.exports = mongoose.model("UserMatchStack", userSchema);

@@ -15,7 +15,7 @@ const safetyRouter = express.Router();
 const { userAuth } = require("../middlewares/auth.middleware");
 const Block = require("../models/block.model");
 const Report = require("../models/report.model");
-const UserDevTinder = require("../models/user.model");
+const UserMatchStack = require("../models/user.model");
 const { syncPresence } = require("../utils/chatSocket");
 
 // Checks the :userId in the address: valid id, not me, and the user exists
@@ -23,7 +23,7 @@ const loadTarget = async (req) => {
   const { userId } = req.params;
   if (!mongoose.isValidObjectId(userId)) throw new Error("Invalid user id");
   if (req.user._id.equals(userId)) throw new Error("You cannot do this to yourself");
-  const target = await UserDevTinder.findById(userId).select("_id");
+  const target = await UserMatchStack.findById(userId).select("_id");
   if (!target) throw new Error("User not found");
   return target;
 };

@@ -11,12 +11,12 @@ const blockSchema = new mongoose.Schema(
   {
     blockerId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "UserDevTinder",
+      ref: "UserMatchStack",
       required: true,
     },
     blockedId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "UserDevTinder",
+      ref: "UserMatchStack",
       required: true,
     },
   },

@@ -15,7 +15,7 @@ const messageSchema = new mongoose.Schema(
     },
     senderId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "UserDevTinder",
+      ref: "UserMatchStack",
       required: true,
     },
     text: {

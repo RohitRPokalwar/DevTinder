@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 const connectionRouter = express.Router();
 const {userAuth} = require("../middlewares/auth.middleware");
 const ConnectionRequest = require("../models/connectionRequest.model");
-const UserDevTinder = require("../models/user.model");
+const UserMatchStack = require("../models/user.model");
 const { sendConnectionRequestEmail, sendConnectionAcceptedEmail } = require("../utils/emailService");
 const { isBlockedEitherWay } = require("../utils/blockHelpers");
 const { syncPresence } = require("../utils/chatSocket");
@@ -39,7 +39,7 @@ connectionRouter.post("/request/send/:status/:toUserId", userAuth, async (req, r
         }
 
         // 3. The receiver must exist
-        const toUser = await UserDevTinder.findById(toUserId);
+        const toUser = await UserMatchStack.findById(toUserId);
         if (!toUser) {
             throw new Error("User not found.");
         }
@@ -149,7 +149,7 @@ connectionRouter.post("/request/review/:status/:requestId", userAuth, async (req
           syncPresence(req.user._id, connectionAllowed.fromUserId);
 
           // The accepter is the logged-in user (req.user), so only the sender needs one lookup
-          const fromUser = await UserDevTinder.findById(connectionAllowed.fromUserId);
+          const fromUser = await UserMatchStack.findById(connectionAllowed.fromUserId);
           if (fromUser) {
             sendConnectionAcceptedEmail(fromUser.emailId, fromUser.firstName, req.user).catch((err) =>
               console.error("Failed to send connection accepted email:", err.message)
@@ -229,7 +229,7 @@ connectionRouter.post("/request/undo", userAuth, async (req, res) => {
             return res.status(400).send("ERROR: Nothing to undo");
         }
 
-        const person = await UserDevTinder.findById(last.toUserId).select(PUBLIC_FIELDS);
+        const person = await UserMatchStack.findById(last.toUserId).select(PUBLIC_FIELDS);
         await ConnectionRequest.deleteOne({ _id: last._id });
 
         // Undoing an "interested" swipe gives today's free swipe back (premium users never used one)

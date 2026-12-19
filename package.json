@@ -1,5 +1,5 @@
 {
-  "name": "devtinder-deploy",
+  "name": "matchstack-deploy",
   "version": "1.0.0",
   "scripts": {
     "build": "cd Frontend && npm install && npm run build"

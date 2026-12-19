@@ -15,12 +15,12 @@ const mongose =require("mongoose");
 const connectionRequestSchema = new mongose.Schema({
     fromUserId:{
         type: mongose.Schema.Types.ObjectId,
-        ref:"UserDevTinder",
+        ref:"UserMatchStack",
         required: true,
     },
     toUserId:{
         type: mongose.Schema.Types.ObjectId,
-        ref:"UserDevTinder",
+        ref:"UserMatchStack",
         required: true,
     },
     status:{
