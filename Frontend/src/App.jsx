@@ -15,6 +15,8 @@ import Premium from "./components/Premium"
 import {Provider} from "react-redux"
 import appStore from "./utils/appStore";
 import VerifyEmail from "./components/VerifyEmail"
+import Home from "./components/Home"
+import NotFound from "./components/NotFound"
 function App(){
   return(
     <>
@@ -23,7 +25,8 @@ function App(){
     <Routes>
       <Route path="/" element={<Body/>}>
           {/* <Route index element={<h1>Welcome to MatchStack</h1>}/> */}
-           <Route index element={<Feed/>}/>
+           <Route index element={<Home/>}/>
+          <Route path="feed" element={<Feed/>}/>
           <Route path="login" element={<Login/>}/>
           <Route path="profile" element={<Profile/>}/>
           <Route path="connections" element={<Connections/>}/>
@@ -36,6 +39,7 @@ function App(){
           <Route path="settings" element={<Settings/>}/>
           <Route path="premium" element={<Premium/>}/>
           <Route path="verify-email/:token" element={<VerifyEmail/>}/>
+          <Route path="*" element={<NotFound/>}/>
       </Route>
     </Routes> 
     

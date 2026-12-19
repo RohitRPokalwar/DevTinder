@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 
 function ForgotPassword() {
@@ -22,7 +22,7 @@ function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen flex justify-center items-center bg-base-200">
+    <div className="flex flex-1 justify-center items-center px-4 py-8">
       <div className="card bg-base-100 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl">
@@ -44,9 +44,9 @@ function ForgotPassword() {
               onChange={(e) => setEmailId(e.target.value)}
             />
           </fieldset>
-          {errorMessage && <p className="text-red-500">{errorMessage}</p>}
+          {errorMessage && <p className="text-error">{errorMessage}</p>}
           {successMessage && (
-            <p className="text-green-500">{successMessage}</p>
+            <p className="text-success">{successMessage}</p>
           )}
           <div className="card-actions mt-5">
             <button

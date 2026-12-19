@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { useParams } from "react-router";
 
@@ -36,7 +36,7 @@ function VerifyEmail() {
   }, [token]);
 
   return (
-    <div className="min-h-screen flex justify-center items-center bg-base-200">
+    <div className="flex flex-1 justify-center items-center px-4 py-8">
       <div className="card bg-base-100 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl">
@@ -49,7 +49,7 @@ function VerifyEmail() {
 
           {status === "success" && (
             <>
-              <p className="text-green-500 text-center">{message}</p>
+              <p className="text-success text-center">{message}</p>
 
               <div className="card-actions mt-5">
                 <button
@@ -63,7 +63,7 @@ function VerifyEmail() {
           )}
 
           {status === "error" && (
-            <p className="text-red-500 text-center">{message}</p>
+            <p className="text-error text-center">{message}</p>
           )}
         </div>
       </div>

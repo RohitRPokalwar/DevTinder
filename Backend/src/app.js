@@ -91,6 +91,7 @@ const chatRouter = require("./routes/chat.routes");        // chat history
 const safetyRouter = require("./routes/safety.routes");    // block and report
 const paymentRouter = require("./routes/payment.routes");  // premium: create order, my status
 const mockGatewayRouter = require("./payment/mockGateway.routes"); // the FAKE gateway (off in production)
+const publicRouter = require("./routes/public.routes");   // home page numbers (no login)
 
 // Every route starts with /api, e.g. /login becomes /api/login
 app.use("/api", authRouter);
@@ -103,6 +104,7 @@ app.use("/api", safetyRouter);
 app.use("/api", oauthRouter);   // GitHub sign-in: after cookieParser and the rate limiters
 app.use("/api", paymentRouter);
 app.use("/api", mockGatewayRouter);
+app.use("/api", publicRouter);
 
 // Unknown /api address -> a short text reply (same "ERROR : ..." style as the routes)
 app.use("/api", (req, res) => {

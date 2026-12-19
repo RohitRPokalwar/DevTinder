@@ -1,3 +1,4 @@
+import Loader from "./Loader";
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux';
 import { addFeed, removeFeed, restoreFeed } from '../utils/feedSlice';
@@ -173,7 +174,7 @@ function Feed() {
       )}
       </div>
       {message && (
-        <p className="text-red-500 text-sm">
+        <p className="text-error text-sm">
           {message}
           {/* Messages from the server that mention Premium get a link to the pricing page */}
           {message.includes("Premium") && (
@@ -197,7 +198,9 @@ function Feed() {
         </div>
       )}
 
-      {feed && feed.length > 0 ? (
+      {feed === null ? (
+        <Loader text="Finding developers" fill={false} />
+      ) : feed.length > 0 ? (
         <UserCard key={feed[0]._id} user={feed[0]} sendRequest={sendRequest} behind={feed.length - 1} />
       ) : (
         <div className="mt-10 max-w-xs text-center">

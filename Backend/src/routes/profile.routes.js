@@ -110,6 +110,19 @@ profileRouter.patch("/profile/update", userAuth, async (req, res) => {
         // Send the user back (EditProfile.jsx stores res.data as the user)
         res.json(updatedUser);
     } catch (err) {
+        // Turn the database's technical wording into one plain sentence for the user
+        if (err.name === "ValidationError") {
+            const nice = Object.values(err.errors).map((e) => {
+                const name = e.path.replace(/([A-Z])/g, " $1").toLowerCase();
+                if (e.kind === "required") return "Please fill in your " + name;
+                if (e.kind === "min") return "Your " + name + " must be " + e.properties.min + " or more";
+                if (e.kind === "max") return "Your " + name + " must be " + e.properties.max + " or less";
+                if (e.kind === "minlength") return "Your " + name + " is too short";
+                if (e.name === "CastError") return "Your " + name + " is not valid";
+                return e.message;
+            });
+            return res.status(400).send("ERROR: " + nice.join(". "));
+        }
         res.status(400).send("ERROR: " + err.message);
     }
 });

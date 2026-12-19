@@ -1,3 +1,4 @@
+import Loader from "./Loader";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -20,6 +21,7 @@ const ChatRoom = ({ targetUserId }) => {
     const isOnline = useSelector((store) => store.chatStatus.online.includes(targetUserId));
 
     const [messages, setMessages] = useState([]);
+    const [chatLoaded, setChatLoaded] = useState(false);
     const [newMessage, setNewMessage] = useState("");
     const [target, setTarget] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
@@ -40,7 +42,7 @@ const ChatRoom = ({ targetUserId }) => {
 
         axios
             .get(`/api/chat/${targetUserId}`, { withCredentials: true })
-            .then((res) => setMessages((prev) => mergeMessages(prev, res.data)))
+            .then((res) => { setMessages((prev) => mergeMessages(prev, res.data)); setChatLoaded(true); })
             .catch((err) => {
                 // The server said no (not connected, unmatched or blocked): leave this page
                 if (err.response) {
@@ -48,6 +50,7 @@ const ChatRoom = ({ targetUserId }) => {
                     return;
                 }
                 setErrorMessage(String(err.response?.data || "Could not load the chat"));
+                setChatLoaded(true);
             });
     }, [targetUserId, navigate]);
 
@@ -139,8 +142,8 @@ const ChatRoom = ({ targetUserId }) => {
     };
 
     return (
-        <div className="w-full max-w-2xl mx-auto border border-gray-600 my-3 sm:my-5 h-[calc(100dvh-7rem)] min-h-[22rem] sm:h-[calc(100dvh-8rem)] sm:max-h-[44rem] flex flex-col">
-            <div className="p-3 sm:p-4 border-b border-gray-600 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="w-full max-w-2xl mx-auto border border-base-content/20 my-3 sm:my-5 h-[calc(100dvh-7rem)] min-h-[22rem] sm:h-[calc(100dvh-8rem)] sm:max-h-[44rem] flex flex-col">
+            <div className="p-3 sm:p-4 border-b border-base-content/20 flex flex-wrap items-center gap-x-3 gap-y-2">
                 {target && (
                     <div className="avatar">
                         <div className="w-10 rounded-full">
@@ -153,7 +156,7 @@ const ChatRoom = ({ targetUserId }) => {
                         {target ? `${target.firstName} ${target.lastName || ""}` : "Chat"}
                     </h1>
                     <p className="text-xs opacity-70">
-                        {peerTyping ? "typing…" : isOnline ? <span className="text-green-500">● Online</span> : "Offline"}
+                        {peerTyping ? "typing…" : isOnline ? <span className="text-success">● Online</span> : "Offline"}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-1 w-full sm:w-auto">
@@ -171,17 +174,21 @@ const ChatRoom = ({ targetUserId }) => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
-                {messages.length === 0 && !errorMessage && (
-                    <p className="text-center opacity-60">No messages yet. Say hello!</p>
+                {!chatLoaded && <Loader text="Loading messages" />}
+                {chatLoaded && messages.length === 0 && !errorMessage && (
+                    <div className="mx-auto mt-10 max-w-xs text-center">
+                        <p className="font-serif text-2xl">No messages yet</p>
+                        <p className="mt-2 text-sm opacity-70">Start with what you are building right now. It is an easy way in.</p>
+                    </div>
                 )}
                 {messages.map((msg) => {
                     const mine = msg.senderId === userId;
                     return (
                         <div key={msg._id} className={`chat ${mine ? "chat-end" : "chat-start"}`}>
-                            <div className={`chat-bubble ${mine ? "chat-bubble-primary" : ""}`}>
+                            <div className={`chat-bubble max-w-[85%] break-words sm:max-w-[65%] ${mine ? "chat-bubble-primary" : "bg-base-300 text-base-content"}`}>
                                 {msg.text}
                             </div>
-                            <div className="chat-footer opacity-50 text-xs">
+                            <div className="chat-footer font-mono text-[11px] opacity-50">
                                 {new Date(msg.createdAt).toLocaleTimeString([], {
                                     hour: "2-digit",
                                     minute: "2-digit",
@@ -194,9 +201,9 @@ const ChatRoom = ({ targetUserId }) => {
                 <div ref={bottomRef} />
             </div>
 
-            {errorMessage && <p className="px-5 text-red-500 text-sm">{errorMessage}</p>}
+            {errorMessage && <p className="px-5 text-error text-sm">{errorMessage}</p>}
 
-            <div className="p-5 border-t border-gray-600 flex items-center gap-2">
+            <div className="p-5 border-t border-base-content/20 flex items-center gap-2">
                 <input
                     value={newMessage}
                     maxLength={1000}
@@ -205,9 +212,9 @@ const ChatRoom = ({ targetUserId }) => {
                     onKeyDown={(e) => {
                         if (e.key === "Enter") sendMessage();
                     }}
-                    className="input input-bordered flex-1"
+                    className="input input-bordered flex-1 rounded-full px-5"
                 />
-                <button onClick={sendMessage} className="btn btn-secondary">
+                <button onClick={sendMessage} className="btn btn-primary">
                     Send
                 </button>
             </div>

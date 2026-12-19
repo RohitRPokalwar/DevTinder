@@ -139,7 +139,7 @@ function CheckoutModal({ order, onClose }) {
     <label className="flex flex-col w-full">
       <span className="label-text text-xs mb-1">{label}</span>
       {input}
-      {error && <span className="text-red-500 text-xs mt-1">{error}</span>}
+      {error && <span className="text-error text-xs mt-1">{error}</span>}
     </label>
   );
 

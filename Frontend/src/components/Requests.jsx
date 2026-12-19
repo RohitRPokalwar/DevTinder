@@ -1,5 +1,6 @@
+import Loader from "./Loader";
 import axios from 'axios';
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import { addRequests, removeRequests } from '../utils/requestSlice';
 import { Link } from 'react-router-dom';
@@ -15,7 +16,7 @@ function Requests() {
                 withCredentials: true,
             })
             dispatch(addRequests(res.data));
-        } catch (err) {
+        } catch {
             dispatch(addRequests([]));
         }
     }
@@ -55,14 +56,14 @@ function Requests() {
         getRequests().finally(getSent);
     }, [])
 
-    if (!requests) return null;
+    if (!requests) return <Loader text="Loading requests" />;
 
     // The "waiting for an answer" list (shown under the received requests, or alone)
     const sentSection = sent.length > 0 && (
         <div className="flex flex-col items-center gap-3 w-full border-t border-base-300 pt-8 mt-4">
             <h2 className="text-xl font-bold">Requests you sent</h2>
             {sent.map((row) => (
-                <div key={row._id} className="flex items-center gap-3 bg-base-200 rounded-lg px-4 py-2 w-full max-w-md">
+                <div key={row._id} className="flex items-center gap-3 bg-base-200 rounded-lg px-4 py-2 w-full max-w-3xl">
                     <div className="avatar">
                         <div className="w-10 rounded-full"><img alt="Profile" src={row.toUserId.photoUrl} /></div>
                     </div>
@@ -78,7 +79,7 @@ function Requests() {
     if (requests.length === 0) {
         return (
             <div className="flex flex-col items-center my-10 gap-4 px-4">
-                <h1 className="text-2xl">No Requests Found</h1>
+                <h1 className="font-serif text-3xl">No requests right now</h1>
                 {sentSection}
             </div>
         );
@@ -86,16 +87,16 @@ function Requests() {
 
     return (
         <div className="flex flex-col items-center my-10 gap-6 px-4">
-            <h1 className="text-2xl font-bold">Requests</h1>
+            <h1 className="font-serif text-3xl sm:text-4xl"><span className="eyebrow mb-1 block">(01) Inbox</span><em className="text-primary">Requests</em></h1>
             {requests.map((request) => {
                 const sender = request.fromUserId;
                 return (
-                    <div key={request._id} className="card bg-base-200 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
-                        <figure>
+                    <div key={request._id} className="card bg-base-200 w-full max-w-3xl md:card-side shadow-xl">
+                        <figure className="md:w-2/5 md:shrink-0">
                             <img
                                 src={sender.photoUrl}
                                 alt="Profile"
-                                className="h-60 w-full object-cover"
+                                className="h-60 w-full object-cover md:h-full"
                             />
                         </figure>
                         <div className="card-body">

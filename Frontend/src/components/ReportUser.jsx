@@ -74,7 +74,7 @@ const ReportUser = ({ userId }) => {
             />
 
             {message && (
-              <p className={`mt-3 text-sm ${failed ? "text-red-500" : "text-green-500"}`}>{message}</p>
+              <p className={`mt-3 text-sm ${failed ? "text-error" : "text-success"}`}>{message}</p>
             )}
 
             <div className="modal-action">

@@ -1,7 +1,8 @@
+import Loader from "./Loader";
 import axios from 'axios'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { addConnections, removeConnection } from '../utils/connectionSlice';
+import { addConnections } from '../utils/connectionSlice';
 import { Link } from 'react-router-dom';
 import ReportUser from './ReportUser';
 
@@ -20,7 +21,7 @@ const Connections = () => {
                 withCredentials: true,
             })
             dispatch(addConnections(res.data));
-        } catch (err) {
+        } catch {
             dispatch(addConnections([]));
         }
     }
@@ -100,13 +101,13 @@ const Connections = () => {
         fetchBlocked();
     }, [])
 
-    if (!connections) return null;
+    if (!connections) return <Loader text="Loading your connections" />;
 
     return (
         <div className="flex flex-col items-center my-10 gap-10">
             {/* Connections Section */}
             <div className="flex flex-col items-center gap-6 w-full">
-                <h1 className="text-3xl font-extrabold text-primary">Your Connections</h1>
+                <h1 className="font-serif text-3xl sm:text-4xl"><span className="eyebrow mb-1 block">(01) Matches</span>Your <em className="text-primary">connections</em></h1>
                 {notice && (
                     <div className="alert max-w-md py-2">
                         <span>{notice}</span>
@@ -120,18 +121,18 @@ const Connections = () => {
                 ) : (
                     <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full px-4">
                         {connections.map((connection) => (
-                            <div key={connection._id} className="card bg-base-200 w-92 max-w-full shadow-xl hover:shadow-2xl transition-all duration-300">
-                                <figure className="relative">
+                            <div key={connection._id} className="card bg-base-200 w-full max-w-full md:card-side lg:w-[calc(50%-0.75rem)] shadow-xl hover:shadow-2xl transition-all duration-300">
+                                <figure className="relative md:w-2/5 md:shrink-0">
                                     <img
                                         src={connection.photoUrl}
                                         alt="Profile"
-                                        className="h-60 w-full object-cover"
+                                        className="h-60 w-full object-cover md:h-full"
                                     />
                                     {onlineIds.includes(connection._id) && (
-                                        <div className="absolute top-2 left-2 badge badge-success gap-1">● Online</div>
+                                        <div className="absolute top-2 left-2 badge badge-success gap-1 w-auto! h-auto!">● Online</div>
                                     )}
                                     {connection.isPremium && (
-                                        <div className="absolute top-2 right-2 badge badge-warning gap-1">⭐ Premium</div>
+                                        <div className="absolute top-2 right-2 badge badge-warning w-auto! h-auto!">Premium</div>
                                     )}
                                 </figure>
                                 <div className="card-body">
@@ -152,23 +153,19 @@ const Connections = () => {
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="card-actions justify-end mt-4">
-                                        <button className="btn btn-ghost btn-sm" onClick={() => unmatch(connection._id)}>Unmatch</button>
-                                        <button className="btn btn-ghost btn-sm text-error" onClick={() => blockUser(connection._id)}>Block</button>
+                                    <div className="mt-4 flex gap-2">
+                                        <Link to={`/chat/${connection._id}`} className="btn btn-primary btn-sm flex-1">
+                                            Chat
+                                            {unreadByUser[connection._id] > 0 && (
+                                                <span className="badge badge-sm">{unreadByUser[connection._id]}</span>
+                                            )}
+                                        </Link>
+                                        <Link to={`/user/${connection._id}`} className="btn btn-outline btn-sm flex-1">View profile</Link>
+                                    </div>
+                                    <div className="mt-1 flex flex-wrap items-center justify-center gap-1 text-base-content/70">
+                                        <button className="btn btn-ghost btn-xs" onClick={() => unmatch(connection._id)}>Unmatch</button>
+                                        <button className="btn btn-ghost btn-xs text-error" onClick={() => blockUser(connection._id)}>Block</button>
                                         <ReportUser userId={connection._id} />
-                                        <Link to={`/user/${connection._id}`}>
-                                            <button className="btn btn-outline btn-sm">View Profile</button>
-                                        </Link>
-                                        <Link to={`/chat/${connection._id}`}>
-                                            <button
-                                                className="btn btn-secondary btn-sm"
-                                            >
-                                                Chat
-                                                {unreadByUser[connection._id] > 0 && (
-                                                    <span className="badge badge-sm">{unreadByUser[connection._id]}</span>
-                                                )}
-                                            </button>
-                                        </Link>
                                     </div>
                                 </div>
                             </div>
@@ -202,15 +199,15 @@ const Connections = () => {
                     </div>
                     <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full px-4">
                         {suggestions.map((user) => (
-                            <div key={user._id} className="card bg-base-200 w-92 max-w-full shadow-xl hover:shadow-2xl transition-all duration-300">
-                                <figure className="relative">
+                            <div key={user._id} className="card bg-base-200 w-full max-w-full md:card-side lg:w-[calc(50%-0.75rem)] shadow-xl hover:shadow-2xl transition-all duration-300">
+                                <figure className="relative md:w-2/5 md:shrink-0">
                                     <img
                                         src={user.photoUrl}
                                         alt="Profile"
-                                        className="h-60 w-full object-cover"
+                                        className="h-60 w-full object-cover md:h-full"
                                     />
                                     {user.isPremium && (
-                                        <div className="absolute top-2 right-2 badge badge-warning gap-1">⭐ Premium</div>
+                                        <div className="absolute top-2 right-2 badge badge-warning w-auto! h-auto!">Premium</div>
                                     )}
                                 </figure>
                                 <div className="card-body flex flex-col justify-between">

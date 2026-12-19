@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import axios from 'axios';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { addUser } from '../utils/userSlice';
 import UserCard from './UserCard';
 import { useNavigate } from 'react-router';
@@ -64,7 +64,7 @@ function EditProfile({user}) {
       dispatch(addUser(res.data));
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
-      setTimeout(() => navigate('/'), 3000);
+      setTimeout(() => navigate('/feed'), 3000);
     } catch (err) {
       setErrorMessage(err.response?.data || "Something went wrong");
     }
@@ -163,7 +163,7 @@ function EditProfile({user}) {
             />
           </fieldset>
 
-          <p className="text-red-500">{errorMessage}</p>
+          <p className="text-error">{errorMessage}</p>
 
           <div className="card-actions mt-5">
             <button className="btn btn-primary w-full" onClick={handleSave}>

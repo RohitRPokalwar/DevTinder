@@ -9,8 +9,12 @@ import axios from 'axios'
 axios.defaults.baseURL = import.meta.env.VITE_API_URL || ''
 axios.defaults.withCredentials = true
 
+// Remember the chosen colour theme (dark is the default)
+document.documentElement.dataset.theme = localStorage.getItem('ms-theme') || 'matchstack'
+
 // If the login expired (401) on a private page, send the user to the login page
-const PUBLIC_PAGES = ['/login', '/forgot-password']
+// ("/" is the public home page, so it is allowed to be 401 too)
+const PUBLIC_PAGES = ['/', '/login', '/forgot-password']
 axios.interceptors.response.use(
   (response) => response,
   (error) => {

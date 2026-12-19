@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { addUser } from "../utils/userSlice";
 
 function Login() {
-  const [isLoginForm, setIsLoginForm] = useState(true);
+  // /login?mode=signup (from the home page) opens the sign-up form first
+  const [isLoginForm, setIsLoginForm] = useState(new URLSearchParams(window.location.search).get("mode") !== "signup");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [emailId, setEmailId] = useState("");
@@ -33,7 +34,7 @@ function Login() {
     try {
       const res = await axios.get("/api/profile/view");
       if (res.data.isEmailVerified) {
-        window.location.assign("/");   // full reload so the app loads the fresh status
+        window.location.assign("/feed");   // full reload so the app loads the fresh status
       } else {
         setResendMsg("Not verified yet. Open the link in your email, then try again.");
       }
@@ -70,10 +71,9 @@ function Login() {
         }
       );
 
-      console.log(res.data);
       alert("Login Successful!");
       dispatch(addUser(res.data));
-      return navigate("/");
+      return navigate("/feed");
     } catch (err) {
       setError(err.response?.data || "Login Failed");
     }
@@ -94,7 +94,6 @@ function Login() {
         }
       );
 
-      console.log(res.data);
       dispatch(addUser(res.data.data));
       setEmailSent(res.data.emailSent !== false);
       setShowVerify(true);   // the popup buttons decide where to go next
@@ -104,11 +103,11 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen flex justify-center items-center bg-base-200">
+    <div className="flex flex-1 justify-center items-center px-4 py-8">
       <div className="card bg-base-100 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
         <div className="card-body">
-          <h2 className="card-title justify-center text-2xl">
-            {isLoginForm ? "Login" : "Signup"}
+          <h2 className="card-title justify-center font-serif text-3xl">
+            {isLoginForm ? "Welcome back" : "Create your profile"}
           </h2>
 
           <fieldset className="fieldset">
@@ -165,7 +164,7 @@ function Login() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </fieldset>
-          <p className="text-red-500">{errorMessage}</p>
+          <p className="text-error">{errorMessage}</p>
           <div className="card-actions mt-5">
             <button
               className="btn btn-primary w-full"

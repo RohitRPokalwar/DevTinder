@@ -1,2 +1,97 @@
 @import "tailwindcss";
-@plugin "daisyui";
+
+/* MatchStack colours. Dark = "ink and ember": warm charcoal, cream text, one orange accent, one calm green.
+   Light = the same palette on warm paper. Both are plain colours, no gradients. */
+@plugin "daisyui" {
+  themes: matchstack --default, matchstack-light;
+}
+
+@plugin "daisyui/theme" {
+  name: "matchstack";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #0b0b0b;
+  --color-base-200: #141414;
+  --color-base-300: #212121;
+  --color-base-content: #f3f1ec;
+  --color-primary: #ff5a1f;
+  --color-primary-content: #140700;
+  --color-secondary: #7fb59e;
+  --color-secondary-content: #0e1a15;
+  --color-accent: #e3b857;
+  --color-accent-content: #21180a;
+  --color-neutral: #1b1b1b;
+  --color-neutral-content: #dcd2c3;
+  --color-info: #6aa9d6;
+  --color-info-content: #09151e;
+  --color-success: #8cc17f;
+  --color-success-content: #0e1a0b;
+  --color-warning: #e3b857;
+  --color-warning-content: #21180a;
+  --color-error: #e5736a;
+  --color-error-content: #240b09;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "matchstack-light";
+  color-scheme: light;
+  --color-base-100: #faf9f6;
+  --color-base-200: #f1efea;
+  --color-base-300: #e2dfd7;
+  --color-base-content: #2a211a;
+  --color-primary: #d9400a;
+  --color-primary-content: #fff7ef;
+  --color-secondary: #3d7a65;
+  --color-secondary-content: #f2fbf6;
+  --color-accent: #a97a16;
+  --color-accent-content: #fff9ea;
+  --color-neutral: #3a2f26;
+  --color-neutral-content: #f3ece0;
+  --color-info: #2f6f9f;
+  --color-info-content: #f1f8fd;
+  --color-success: #3d7a3a;
+  --color-success-content: #f2fbf0;
+  --color-warning: #a97a16;
+  --color-warning-content: #fff9ea;
+  --color-error: #b8402f;
+  --color-error-content: #fff3f1;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* No downloaded fonts: a warm system serif for headings, the normal system font for the rest. */
+@theme {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Small uppercase monospace label, used above headings */
+.eyebrow {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

@@ -1,5 +1,6 @@
+import Loader from "./Loader";
 import axios from "axios";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 function Admin() {
   const [settings, setSettings] = useState({
@@ -68,20 +69,18 @@ function Admin() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex justify-center items-center">
-        <span className="loading loading-spinner loading-lg"></span>
-      </div>
+      <Loader text="Loading admin panel" />
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center gap-6 bg-base-200 py-10 px-4">
-      <div className="card bg-base-100 w-96 max-w-[calc(100vw-2rem)] shadow-xl">
+    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 sm:py-12 lg:grid-cols-[24rem_1fr]">
+      <div className="card w-full border border-base-content/10 bg-base-200">
         <div className="card-body">
-          <h2 className="card-title justify-center text-2xl">Admin Panel</h2>
+          <h2 className="card-title block font-serif text-2xl"><span className="eyebrow mb-1 block">(01) Emails</span>Admin <em className="text-primary">panel</em></h2>
 
           <div className="flex flex-col gap-4 mt-4">
-            <div className="flex items-center justify-between p-3 bg-base-200 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-base-100 rounded-lg">
               <div>
                 <p className="font-semibold">Email Notifications</p>
                 <p className="text-xs opacity-60">Master toggle for all emails</p>
@@ -94,7 +93,7 @@ function Admin() {
               />
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-base-200 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-base-100 rounded-lg">
               <div>
                 <p className="font-semibold">Daily Digest</p>
                 <p className="text-xs opacity-60">Send daily summary emails</p>
@@ -107,7 +106,7 @@ function Admin() {
               />
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-base-200 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-base-100 rounded-lg">
               <div>
                 <p className="font-semibold">Connection Notifications</p>
                 <p className="text-xs opacity-60">Notify on requests & accepts</p>
@@ -121,21 +120,21 @@ function Admin() {
             </div>
           </div>
 
-          {errorMessage && <p className="text-red-500 mt-3">{errorMessage}</p>}
+          {errorMessage && <p className="text-error mt-3">{errorMessage}</p>}
         </div>
       </div>
 
-      <div className="card bg-base-100 w-full max-w-2xl shadow-xl">
+      <div className="card w-full border border-base-content/10 bg-base-200">
         <div className="card-body">
-          <h2 className="card-title text-2xl">Open reports ({reports.length})</h2>
-          {reports.length === 0 && <p className="opacity-60">No open reports.</p>}
+          <h2 className="card-title block font-serif text-2xl"><span className="eyebrow mb-1 block">(02) Safety</span>Open reports ({reports.length})</h2>
+          {reports.length === 0 && <p className="opacity-60">Nothing to review. Reports from users will show up here.</p>}
           {reports.map((report) => (
-            <div key={report._id} className="p-3 bg-base-200 rounded-lg flex flex-col gap-1">
+            <div key={report._id} className="p-3 bg-base-100 rounded-lg flex flex-col gap-1">
               <p className="font-semibold">
                 {report.reportedId?.firstName} {report.reportedId?.lastName}
                 <span className="badge badge-warning ml-2">{report.reason}</span>
               </p>
-              <p className="text-xs opacity-60">
+              <p className="font-mono text-[11px] opacity-60">
                 {report.reportedId?.emailId} · reported by {report.reporterId?.firstName} {report.reporterId?.lastName} ·{" "}
                 {new Date(report.createdAt).toLocaleString()}
               </p>

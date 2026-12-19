@@ -7,7 +7,7 @@ const feedSlice=createSlice({
         addFeed:(state , action)=>{
             return action.payload;
         },
-        removeFeed:(state , action)=>{
+        removeFeed:(state)=>{
             return state.slice(1);
         },
         // Undo: put the person back on top of the pile
