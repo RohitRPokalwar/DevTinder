@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/app.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "bench": "node bench/run.js",
     "dev": "nodemon src/app.js",
     "seed": "node seedUsers.js",
     "create-admin": "node createAdmin.js"

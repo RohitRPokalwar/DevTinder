@@ -3,6 +3,8 @@
   <h1>🔥 MatchStack</h1>
   <p><strong>A Tinder-like social networking platform designed exclusively for Software Developers.</strong></p>
 
+  [![CI](https://github.com/RohitRPokalwar/DevTinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RohitRPokalwar/DevTinder/actions/workflows/ci.yml)
+
   ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
   ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
   ![Express.js](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)

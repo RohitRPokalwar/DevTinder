@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-20T17:49:46.678Z",
+  "node": "v22.14.0",
+  "platform": "win32",
+  "ranking": [
+    {
+      "people": 1000,
+      "heapMs": 0.34,
+      "sortMs": 0.37,
+      "speedup": 1.11,
+      "sameTop10": true
+    },
+    {
+      "people": 10000,
+      "heapMs": 0.14,
+      "sortMs": 1.31,
+      "speedup": 9.22,
+      "sameTop10": true
+    },
+    {
+      "people": 100000,
+      "heapMs": 1.66,
+      "sortMs": 16.51,
+      "speedup": 9.93,
+      "sameTop10": true
+    },
+    {
+      "people": 1000000,
+      "heapMs": 30.67,
+      "sortMs": 209.05,
+      "speedup": 6.82,
+      "sameTop10": true
+    }
+  ],
+  "lru": {
+    "operations": 2000000,
+    "opsPerSecond": 9899304,
+    "hitRatePercent": 80.4,
+    "capacity": 100
+  },
+  "feedEndpoint": {
+    "rows": [
+      {
+        "label": "30 real profiles",
+        "users": 31,
+        "requests": 40,
+        "p50Ms": 46.2,
+        "p95Ms": 54.75,
+        "maxMs": 57.51
+      },
+      {
+        "label": "30 real + 2,000 synthetic profiles",
+        "users": 2031,
+        "requests": 40,
+        "p50Ms": 179.5,
+        "p95Ms": 206.23,
+        "maxMs": 208.87
+      }
+    ],
+    "note": "Client and database are on different networks (laptop to MongoDB Atlas), so these numbers include internet round-trips."
+  }
+}
