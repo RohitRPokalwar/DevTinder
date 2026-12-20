@@ -43,7 +43,7 @@ function Home() {
   const [info, setInfo] = useState(null);   // { developers, topSkills, premium } from the server
 
   useEffect(() => {
-    axios.get("/api/public/home").then((res) => setInfo(res.data)).catch(() => {});
+    axios.get("/api/public/home").then((res) => { if (res.data && res.data.premium) setInfo(res.data); }).catch(() => {});
   }, []);
 
   if (user) return <Navigate to="/feed" replace />;
