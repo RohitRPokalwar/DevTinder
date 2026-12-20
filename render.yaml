@@ -1,0 +1,65 @@
+# Render Blueprint: creates BOTH MatchStack services in one go.
+#   1. matchstack-api  = the backend (Node web service, free plan)
+#   2. matchstack      = the frontend (static site, free plan)
+# Render asks for every variable marked "sync: false" when you create the Blueprint.
+# Secret values are never stored in this file: type or paste them in the Render dashboard.
+
+services:
+  # ---------- Backend ----------
+  - type: web
+    name: matchstack-api
+    runtime: node
+    plan: free
+    rootDir: Backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: DB_CONNECTION_SECRET
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # The frontend address (for example https://matchstack.onrender.com), no slash at the end
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # The backend address + /api/auth/github/callback
+      - key: GITHUB_CALLBACK_URL
+        sync: false
+
+  # ---------- Frontend ----------
+  - type: web
+    name: matchstack
+    runtime: static
+    rootDir: Frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      # Refreshing /feed, /chat/... etc. must load the app, not a 404
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # The backend address (for example https://matchstack-api.onrender.com), no slash at the end
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_SOCKET_URL
+        sync: false
