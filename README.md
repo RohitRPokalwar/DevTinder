@@ -19,7 +19,24 @@ A matching app where people swipe on each other's skills, connect, and chat in r
 
 ## What it is
 
-MatchStack is for developers who want to find a teammate, a study partner or a co-founder. Every profile leads with skills, not photos. You see who shares your stack, swipe **Connect** or **Pass**, and when the other person accepts, you can chat.
+MatchStack is for developers who want to find a teammate, a study partner or a co-founder. Every profile lists real skills. You see who shares your stack, swipe **Connect** or **Pass**, and when the other person accepts, you can chat.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Home page](docs/screenshots/home.png)<br>**Home** | ![Swipe feed](docs/screenshots/feed.png)<br>**Swipe feed**, ranked by shared skills |
+| ![Real-time chat](docs/screenshots/chat.png)<br>**Real-time chat** | ![Connections](docs/screenshots/connections.png)<br>**Connections** |
+
+On a phone:
+
+<p>
+  <img src="docs/screenshots/feed-mobile.png" alt="Swipe feed on a phone" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/chat-mobile.png" alt="Chat on a phone" width="260">
+</p>
+
+<sub>The screenshots use sample profiles and cartoon avatars, not real people.</sub>
 
 ## Features
 
