@@ -17,10 +17,12 @@ import appStore from "./utils/appStore";
 import VerifyEmail from "./components/VerifyEmail"
 import Home from "./components/Home"
 import NotFound from "./components/NotFound"
+import ServerWakeup from "./components/ServerWakeup"
 function App(){
   return(
     <>
     <Provider store={appStore}>
+    <ServerWakeup/>
     <BrowserRouter basename="/">
     <Routes>
       <Route path="/" element={<Body/>}>
