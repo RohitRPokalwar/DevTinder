@@ -15,11 +15,11 @@ const steps = [
   },
   {
     title: "Swipe on people you would build with",
-    text: "Right means interested, left means pass. Skills you share with someone are highlighted, so you can decide fast.",
+    text: "Right means connect, left means pass. Skills you share with someone are highlighted, so you can decide fast.",
   },
   {
     title: "Say hi when it is mutual",
-    text: "If they are interested back, you are connected and can chat. Nobody gets cold messages from strangers.",
+    text: "If they connect back, you are connected and can chat. Nobody gets cold messages from strangers.",
   },
 ];
 
@@ -31,7 +31,7 @@ const reasons = [
 ];
 
 const makeFaqs = (price) => [
-  ["Is it free?", "Yes. Free accounts get 10 interested swipes a day, plus chat with everyone you match."],
+  ["Is it free?", "Yes. Free accounts get 10 connects a day, plus chat with everyone you match."],
   ["What happens when I use all 10?", "Swiping stops for the day, passing included. It starts again tomorrow, or straight away if you go Premium."],
   ["Who is this for?", "Developers and students who want teammates, study partners or someone to build a side project with."],
   ["How does paying work?", `Premium is ${price}. At the moment payments run in test mode, so no real money is charged.`],
@@ -132,7 +132,7 @@ function Home() {
               <h3 className="text-lg font-semibold">Free</h3>
               <p className="mt-1 font-serif text-4xl">Rs 0</p>
               <ul className="mt-5 space-y-2 text-base-content/80">
-                <li>10 interested swipes a day</li>
+                <li>10 connects a day</li>
                 <li>Chat with everyone you match</li>
                 <li>Block and report</li>
               </ul>

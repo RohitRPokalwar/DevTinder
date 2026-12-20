@@ -119,7 +119,7 @@ function UserCard({ user, sendRequest, behind = 0 }) {
                 style={{ opacity: dx > 0 ? pull : 0 }}
                 className="pointer-events-none absolute left-5 top-6 -rotate-12 rounded-md border-4 border-success px-3 py-1 text-2xl font-black uppercase tracking-widest text-success"
               >
-                Interested
+                Connect
               </span>
               <span
                 style={{ opacity: dx < 0 ? pull : 0 }}
@@ -198,7 +198,7 @@ function UserCard({ user, sendRequest, behind = 0 }) {
             Pass
           </button>
           <button
-            aria-label="Interested"
+            aria-label="Connect"
             onClick={() => decide("interested")}
             className="group flex flex-col items-center gap-1 text-xs text-base-content/60"
           >
@@ -207,7 +207,7 @@ function UserCard({ user, sendRequest, behind = 0 }) {
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
             </span>
-            Interested
+            Connect
           </button>
         </div>
       )}

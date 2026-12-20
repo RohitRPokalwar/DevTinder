@@ -1,7 +1,7 @@
 /**
  * FILE: utils/emailService.js
  * SUMMARY: Sends the app's emails through SMTP (settings come from .env):
- *   password reset, "someone is interested", "request accepted", daily digest.
+ *   password reset, "someone wants to connect", "request accepted", daily digest.
  * Each sender first checks the admin switches (master switch + its own).
  * All names and text go through esc() so nobody can inject HTML into an email.
  */
@@ -87,7 +87,7 @@ const sendConnectionRequestEmail = async (email, firstName, fromUser) => {
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
   return sendEmail({
     to: email,
-    subject: `MatchStack - ${fullName(fromUser)} is interested in you!`,
+    subject: `MatchStack - ${fullName(fromUser)} wants to connect with you!`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #e91e63;">New Connection Request</h2>

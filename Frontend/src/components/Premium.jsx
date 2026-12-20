@@ -7,7 +7,7 @@ import axios from "axios";
 import CheckoutModal from "./CheckoutModal";
 
 const rows = [
-  ["Interested swipes a day", "10", "Unlimited"],
+  ["Connects a day", "10", "Unlimited"],
   ["Search people by skill", false, true],
   ["Premium badge on your profile", false, true],
   ["Chat with everyone you match", true, true],
@@ -16,7 +16,7 @@ const rows = [
 ];
 
 const questions = [
-  ["What happens when Premium ends?", "Nothing is deleted. Your profile, matches and chats stay. You just go back to 10 interested swipes a day."],
+  ["What happens when Premium ends?", "Nothing is deleted. Your profile, matches and chats stay. You just go back to 10 connects a day."],
   ["Can I buy it again before it ends?", "Yes. The new days are added on top of what you have left."],
   ["Is real money charged?", "Not right now. Payments run in test mode while the app is being built."],
 ];
@@ -84,7 +84,7 @@ function Premium() {
           <>
             <p>
               <span className="font-semibold">You are on the free plan.</span>{" "}
-              {status.swipesLeftToday} of {status.freeSwipesPerDay} interested swipes left today.
+              {status.swipesLeftToday} of {status.freeSwipesPerDay} connects left today.
             </p>
             <progress className="progress progress-primary mt-3 w-full" value={used} max={status.freeSwipesPerDay} aria-label="Free swipes used today"></progress>
           </>

@@ -245,7 +245,7 @@ function Feed() {
         <button className="btn btn-sm btn-ghost justify-start" onClick={undoSwipe}>↩ Undo last swipe</button>
         <div className="border-t border-base-content/10 pt-3 text-xs opacity-70 leading-relaxed">
           <p><kbd className="kbd kbd-xs">←</kbd> pass</p>
-          <p><kbd className="kbd kbd-xs">→</kbd> interested</p>
+          <p><kbd className="kbd kbd-xs">→</kbd> connect</p>
           <p>Click the card for the full profile.</p>
         </div>
       </aside>
