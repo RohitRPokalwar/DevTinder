@@ -2,7 +2,7 @@ import Loader from "./Loader";
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux';
 import { addFeed, removeFeed, restoreFeed } from '../utils/feedSlice';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import UserCard from './UserCard';
 import { Link } from 'react-router';
 
@@ -48,59 +48,70 @@ function Feed() {
 
   const applyFilters = () => {
     setActive(form);
+    setShowFilters(false);   // the panel closes by itself once the filter is applied
     getFeed(form);
   };
   const clearFilters = () => {
     const empty = { skills: "", minAge: "", maxAge: "" };
     setForm(empty);
     setActive(empty);
+    setShowFilters(false);
     getFeed(empty);
   };
 
-  // Undo my last swipe (the server allows it for 10 minutes)
+  // Undo is only offered right after a swipe (the server allows it for 10 minutes)
+  const [canUndo, setCanUndo] = useState(false);
+  const undoTimer = useRef(null);
+  const offerUndo = () => {
+    setCanUndo(true);
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setCanUndo(false), 10 * 60 * 1000);
+  };
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+
   const undoSwipe = async () => {
     try {
       const res = await axios.post("/api/request/undo");
       if (res.data.user) dispatch(restoreFeed(res.data.user));
       setMessage("");
+      setCanUndo(false);
     } catch (err) {
       setMessage(String(err.response?.data || "Nothing to undo").replace(/^ERROR:\s*/, ""));
+      setCanUndo(false);
     }
   };
 
-  // While the server answers a swipe, a loader takes the place of the card (the next card comes after)
+  // A loader is shown only when the LAST card of the batch is swiped (the next people are being fetched)
   const [swiping, setSwiping] = useState(false);
-  const sendRequest = async (status, toUserId) => {
-    setSwiping(true);
-    try {
-      await sendRequestNow(status, toUserId);
-    } finally {
-      setSwiping(false);
-    }
-  };
 
-  const sendRequestNow = async (status, toUserId) => {
+  // The card goes away at once and the server is told in the background.
+  // If the server says no (daily limit, email not verified) the card is brought back.
+  const sendRequest = async (status, toUserId) => {
+    const person = feed && feed.find((u) => u._id === toUserId);
+    const lastCard = !feed || feed.length <= 1;
+    dispatch(removeFeed());
+    if (lastCard) setSwiping(true);
     try {
       await axios.post(`/api/request/send/${status}/${toUserId}`, {}, {
         withCredentials: true,
       });
+      offerUndo();
     } catch (err) {
-      // Unverified email: the server refused, so keep the card and say why
       const text = String(err.response?.data || "");
-      // Daily limit reached: keep the card and show a popup that offers Premium
-      if (text.includes("Daily limit")) {
-        setLimitMsg(text.replace(/^ERROR\s*:\s*/, ""));
-        return;
-      }
-      if (text.includes("verify your email")) {
-        setMessage(text.replace(/^ERROR\s*:\s*/, ""));
+      if (text.includes("Daily limit") || text.includes("verify your email")) {
+        if (person) dispatch(restoreFeed(person));
+        if (text.includes("Daily limit")) setLimitMsg(text.replace(/^ERROR\s*:\s*/, ""));
+        else setMessage(text.replace(/^ERROR\s*:\s*/, ""));
+        setSwiping(false);
         return;
       }
       console.error(err);
     }
-    dispatch(removeFeed());
     // Last card of this batch: fetch the next people (swiped ones are already excluded)
-    if (feed && feed.length <= 1) await getFeed();
+    if (lastCard) {
+      await getFeed();
+      setSwiping(false);
+    }
   };
 
   // Ask the server to email a new verification link (it allows one per minute)
@@ -167,7 +178,7 @@ function Feed() {
           {(active.skills || active.minAge || active.maxAge) && <span className="h-2 w-2 rounded-full bg-primary" aria-label="filters on" />}
           <span className="text-xs opacity-60">{showFilters ? "▴" : "▾"}</span>
         </button>
-        <button className="btn btn-sm btn-ghost" onClick={undoSwipe}>↩ Undo</button>
+        {canUndo && <button className="btn btn-sm btn-ghost" onClick={undoSwipe}>↩ Undo</button>}
       {showFilters && (
         <div className="absolute top-full left-1/2 -translate-x-1/2 z-20 mt-1 flex flex-wrap items-end justify-center gap-2 p-3 w-[min(92vw,26rem)] rounded-box bg-base-200 border border-base-content/15 shadow-xl">
           <input
@@ -236,7 +247,7 @@ function Feed() {
       {feed === null ? (
         <Loader text="Finding developers" fill={false} />
       ) : swiping ? (
-        <Loader text="Sending" fill={false} />
+        <Loader text="Finding developers" fill={false} />
       ) : feed.length > 0 ? (
         <UserCard key={feed[0]._id} user={feed[0]} sendRequest={sendRequest} behind={feed.length - 1} />
       ) : (
@@ -279,7 +290,7 @@ function Feed() {
           <button className="btn btn-primary btn-sm flex-1" onClick={applyFilters}>Apply</button>
           <button className="btn btn-ghost btn-sm flex-1" onClick={clearFilters}>Clear</button>
         </div>
-        <button className="btn btn-sm btn-ghost justify-start" onClick={undoSwipe}>↩ Undo last swipe</button>
+        {canUndo && <button className="btn btn-sm btn-ghost justify-start" onClick={undoSwipe}>↩ Undo last swipe</button>}
         <div className="border-t border-base-content/10 pt-3 text-xs opacity-70 leading-relaxed">
           <p><kbd className="kbd kbd-xs">←</kbd> pass</p>
           <p><kbd className="kbd kbd-xs">→</kbd> connect</p>

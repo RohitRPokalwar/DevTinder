@@ -14,6 +14,10 @@ const Connections = () => {
     const [suggestions, setSuggestions] = useState([]);
     const [blocked, setBlocked] = useState([]);
     const [notice, setNotice] = useState("");
+    const [loaded, setLoaded] = useState(false);                  // connections asked for on this visit
+    const [suggestionsLoaded, setSuggestionsLoaded] = useState(false);
+    const [busy, setBusy] = useState("");                         // which button waits for the server
+
 
     const fetchConnections = async () => {
         try {
@@ -38,6 +42,11 @@ const Connections = () => {
     };
 
     const sendConnectRequest = async (toUserId) => {
+        setBusy(toUserId + "connect");
+        try { await sendConnectRequestNow(toUserId); } finally { setBusy(""); }
+    };
+
+    const sendConnectRequestNow = async (toUserId) => {
         try {
             await axios.post(`/api/request/send/interested/${toUserId}`, {}, {
                 withCredentials: true,
@@ -60,6 +69,11 @@ const Connections = () => {
 
     // End a connection. The two people will not see each other in the feed again.
     const unmatch = async (userId) => {
+        setBusy(userId + "unmatch");
+        try { await unmatchNow(userId); } finally { setBusy(""); }
+    };
+
+    const unmatchNow = async (userId) => {
         if (!window.confirm("Unmatch? You will not be able to chat or connect again.")) return;
         try {
             await axios.post(`/api/request/unmatch/${userId}`);
@@ -71,6 +85,11 @@ const Connections = () => {
     };
 
     const blockUser = async (userId) => {
+        setBusy(userId + "block");
+        try { await blockUserNow(userId); } finally { setBusy(""); }
+    };
+
+    const blockUserNow = async (userId) => {
         if (!window.confirm("Block this person? You will not see each other any more.")) return;
         try {
             await axios.post(`/api/block/${userId}`);
@@ -84,6 +103,11 @@ const Connections = () => {
     };
 
     const unblockUser = async (userId) => {
+        setBusy(userId + "unblock");
+        try { await unblockUserNow(userId); } finally { setBusy(""); }
+    };
+
+    const unblockUserNow = async (userId) => {
         try {
             await axios.delete(`/api/block/${userId}`);
             setNotice("User unblocked.");
@@ -96,14 +120,14 @@ const Connections = () => {
     };
 
     useEffect(() => {
-        fetchConnections();
-        fetchSuggestions();
+        fetchConnections().finally(() => setLoaded(true));
+        fetchSuggestions().finally(() => setSuggestionsLoaded(true));
         fetchBlocked();
     }, [])
 
     const [query, setQuery] = useState("");   // the search box: matches a name or a skill
 
-    if (!connections) return <Loader text="Loading your connections" />;
+    if (!connections || !loaded) return <Loader text="Loading your connections" />;
 
     const q = query.trim().toLowerCase();
     const shown = q
@@ -188,8 +212,8 @@ const Connections = () => {
                                         <Link to={`/user/${connection._id}`} className="btn btn-outline btn-sm flex-1">View profile</Link>
                                     </div>
                                     <div className="mt-1 flex flex-wrap items-center justify-center gap-1 text-base-content/70">
-                                        <button className="btn btn-ghost btn-xs" onClick={() => unmatch(connection._id)}>Unmatch</button>
-                                        <button className="btn btn-ghost btn-xs text-error" onClick={() => blockUser(connection._id)}>Block</button>
+                                        <button className="btn btn-ghost btn-xs" disabled={busy.startsWith(connection._id)} onClick={() => unmatch(connection._id)}>{busy === connection._id + "unmatch" ? <span className="loading loading-spinner loading-xs"></span> : "Unmatch"}</button>
+                                        <button className="btn btn-ghost btn-xs text-error" disabled={busy.startsWith(connection._id)} onClick={() => blockUser(connection._id)}>{busy === connection._id + "block" ? <span className="loading loading-spinner loading-xs"></span> : "Block"}</button>
                                         <ReportUser userId={connection._id} />
                                     </div>
                                 </div>
@@ -209,13 +233,14 @@ const Connections = () => {
                                 <div className="w-9 rounded-full"><img alt="Profile" src={person.photoUrl} /></div>
                             </div>
                             <span className="flex-1">{person.firstName} {person.lastName}</span>
-                            <button className="btn btn-outline btn-sm" onClick={() => unblockUser(person._id)}>Unblock</button>
+                            <button className="btn btn-outline btn-sm" disabled={busy.startsWith(person._id)} onClick={() => unblockUser(person._id)}>{busy === person._id + "unblock" ? <span className="loading loading-spinner loading-sm"></span> : "Unblock"}</button>
                         </div>
                     ))}
                 </div>
             )}
 
             {/* Suggested Connections (Mutual Connections) Section */}
+            {!suggestionsLoaded && <Loader text="Finding people you may know" fill={false} />}
             {suggestions.length > 0 && (
                 <div className="flex flex-col items-center gap-6 w-full border-t border-base-300 pt-10 mt-6">
                     <div className="text-center">
@@ -268,9 +293,10 @@ const Connections = () => {
                                         </Link>
                                         <button
                                             className="btn btn-secondary btn-sm"
+                                            disabled={busy.startsWith(user._id)}
                                             onClick={() => sendConnectRequest(user._id)}
                                         >
-                                            Connect
+                                            {busy === user._id + "connect" ? <span className="loading loading-spinner loading-sm"></span> : "Connect"}
                                         </button>
                                     </div>
                                 </div>

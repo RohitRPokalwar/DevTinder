@@ -9,6 +9,10 @@ function Requests() {
     const dispatch = useDispatch();
     const requests = useSelector((store) => store.requests);
     const [sent, setSent] = useState([]);
+    const [loaded, setLoaded] = useState(false);       // the received list has been asked for on this visit
+    const [sentLoaded, setSentLoaded] = useState(false);
+    const [busy, setBusy] = useState("");               // which button is waiting for the server (id + action)
+    const isBusy = (id) => busy.startsWith(id);
 
     const getRequests = async () => {
         try {
@@ -22,6 +26,11 @@ function Requests() {
     }
 
     const reviewRequest = async (status, requestId) => {
+        setBusy(requestId + status);
+        try { await reviewRequestNow(status, requestId); } finally { setBusy(""); }
+    };
+
+    const reviewRequestNow = async (status, requestId) => {
         try {
             await axios.post(`/api/request/review/${status}/${requestId}`, {}, {
                 withCredentials: true,
@@ -43,6 +52,11 @@ function Requests() {
     };
 
     const cancelRequest = async (requestId) => {
+        setBusy(requestId + "cancel");
+        try { await cancelRequestNow(requestId); } finally { setBusy(""); }
+    };
+
+    const cancelRequestNow = async (requestId) => {
         try {
             await axios.delete(`/api/request/cancel/${requestId}`);
             setSent((prev) => prev.filter((r) => r._id !== requestId));
@@ -53,10 +67,12 @@ function Requests() {
 
     useEffect(() => {
         // The second call runs after the first one finishes
-        getRequests().finally(getSent);
+        getRequests().finally(() => { setLoaded(true); getSent().finally(() => setSentLoaded(true)); });
     }, [])
 
-    if (!requests) return <Loader text="Loading requests" />;
+    if (!requests || !loaded) return <Loader text="Loading requests" />;
+
+    const sentLoading = !sentLoaded && <Loader text="Loading requests you sent" fill={false} />;
 
     // The "waiting for an answer" list (shown under the received requests, or alone)
     const sentSection = sent.length > 0 && (
@@ -70,7 +86,7 @@ function Requests() {
                     <Link to={`/user/${row.toUserId._id}`} className="flex-1 hover:underline">
                         {row.toUserId.firstName} {row.toUserId.lastName}
                     </Link>
-                    <button className="btn btn-outline btn-sm" onClick={() => cancelRequest(row._id)}>Cancel</button>
+                    <button className="btn btn-outline btn-sm" disabled={isBusy(row._id)} onClick={() => cancelRequest(row._id)}>{busy === row._id + "cancel" ? <span className="loading loading-spinner loading-sm"></span> : "Cancel"}</button>
                 </div>
             ))}
         </div>
@@ -80,7 +96,7 @@ function Requests() {
         return (
             <div className="flex flex-col items-center my-10 gap-4 px-4">
                 <h1 className="font-serif text-3xl">No requests right now</h1>
-                {sentSection}
+                {sentLoading}{sentSection}
             </div>
         );
     }
@@ -111,17 +127,17 @@ function Requests() {
                                 </div>
                             </div>
                             <div className="card-actions justify-between mt-6">
-                                <button className="btn btn-error" onClick={() => reviewRequest("rejected", request._id)}>Reject</button>
+                                <button className="btn btn-error" disabled={isBusy(request._id)} onClick={() => reviewRequest("rejected", request._id)}>{busy === request._id + "rejected" ? <span className="loading loading-spinner loading-sm"></span> : "Reject"}</button>
                                 <Link to={`/user/${sender._id}`}>
                                     <button className="btn btn-outline">View Profile</button>
                                 </Link>
-                                <button className="btn btn-success" onClick={() => reviewRequest("accepted", request._id)}>Accept</button>
+                                <button className="btn btn-success" disabled={isBusy(request._id)} onClick={() => reviewRequest("accepted", request._id)}>{busy === request._id + "accepted" ? <span className="loading loading-spinner loading-sm"></span> : "Accept"}</button>
                             </div>
                         </div>
                     </div>
                 );
             })}
-            {sentSection}
+            {sentLoading}{sentSection}
         </div>
     )
 }
