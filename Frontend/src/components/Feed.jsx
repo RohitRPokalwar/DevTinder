@@ -21,6 +21,7 @@ function Feed() {
   const [message, setMessage] = useState("");
   const [showFilters, setShowFilters] = useState(false);   // filter panel is closed by default (saves room on phones)
   const [limitMsg, setLimitMsg] = useState("");   // text of the "daily limit" popup (empty = closed)
+  const [premiumMsg, setPremiumMsg] = useState("");   // text of the "Premium feature" popup (empty = closed)
 
   // Only the filled filters are sent: ?skills=React,Go&minAge=20&maxAge=30
   const getFeed=async(filters = active)=>{
@@ -33,6 +34,14 @@ function Feed() {
       dispatch(addFeed(res.data));
       setMessage("");
     }catch(err){
+      const text = String(err.response?.data || "");
+      // Free users cannot use the skills filter: show the Premium popup and drop that filter again
+      if (err.response?.status === 403 && text.includes("Premium")) {
+        setPremiumMsg("Filtering by skills is a Premium feature. Go Premium to find developers by the exact skills you need.");
+        setForm((f) => ({ ...f, skills: "" }));
+        setActive((a) => ({ ...a, skills: "" }));
+        return;
+      }
       setMessage(String(err.response?.data || "Could not load the feed").replace(/^ERROR:\s*/, ""));
     }
   }
@@ -59,7 +68,18 @@ function Feed() {
     }
   };
 
+  // While the server answers a swipe, a loader takes the place of the card (the next card comes after)
+  const [swiping, setSwiping] = useState(false);
   const sendRequest = async (status, toUserId) => {
+    setSwiping(true);
+    try {
+      await sendRequestNow(status, toUserId);
+    } finally {
+      setSwiping(false);
+    }
+  };
+
+  const sendRequestNow = async (status, toUserId) => {
     try {
       await axios.post(`/api/request/send/${status}/${toUserId}`, {}, {
         withCredentials: true,
@@ -80,7 +100,7 @@ function Feed() {
     }
     dispatch(removeFeed());
     // Last card of this batch: fetch the next people (swiped ones are already excluded)
-    if (feed && feed.length <= 1) getFeed();
+    if (feed && feed.length <= 1) await getFeed();
   };
 
   // Ask the server to email a new verification link (it allows one per minute)
@@ -184,6 +204,21 @@ function Feed() {
       )}
 
       {/* Popup: shown when the free daily swipe limit is reached */}
+      {/* Popup: shown when a free user tries the skills filter */}
+      {premiumMsg && (
+        <div className="modal modal-open" role="dialog" aria-modal="true">
+          <div className="modal-box text-center">
+            <h3 className="font-bold text-lg">Premium feature</h3>
+            <p className="py-4">{premiumMsg}</p>
+            <div className="modal-action justify-center flex-wrap gap-2">
+              <button className="btn btn-ghost" onClick={() => setPremiumMsg("")}>Not now</button>
+              <Link to="/premium" className="btn btn-primary">Go Premium</Link>
+            </div>
+          </div>
+          <div className="modal-backdrop" onClick={() => setPremiumMsg("")}></div>
+        </div>
+      )}
+
       {limitMsg && (
         <div className="modal modal-open" role="dialog" aria-modal="true">
           <div className="modal-box text-center">
@@ -200,6 +235,8 @@ function Feed() {
 
       {feed === null ? (
         <Loader text="Finding developers" fill={false} />
+      ) : swiping ? (
+        <Loader text="Sending" fill={false} />
       ) : feed.length > 0 ? (
         <UserCard key={feed[0]._id} user={feed[0]} sendRequest={sendRequest} behind={feed.length - 1} />
       ) : (

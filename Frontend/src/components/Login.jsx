@@ -58,7 +58,11 @@ function Login() {
     }
   };
 
+  // true while the server answers Login / Signup (the button shows a spinner and cannot be clicked twice)
+  const [submitting, setSubmitting] = useState(false);
+
   const handleLogin = async () => {
+    setSubmitting(true);
     try {
       const res = await axios.post(
         "/api/login",
@@ -76,10 +80,12 @@ function Login() {
       return navigate("/feed");
     } catch (err) {
       setError(err.response?.data || "Login Failed");
+      setSubmitting(false);
     }
   };
 
   const handleSignup = async () => {
+    setSubmitting(true);
     try {
       const res = await axios.post(
         "/api/signup",
@@ -99,6 +105,8 @@ function Login() {
       setShowVerify(true);   // the popup buttons decide where to go next
     } catch (err) {
       setError(err.response?.data || "Signup Failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -169,8 +177,10 @@ function Login() {
             <button
               className="btn btn-primary w-full"
               onClick={isLoginForm ? handleLogin : handleSignup}
+              disabled={submitting}
             >
-              {isLoginForm ? "Login" : "Signup"}
+              {submitting && <span className="loading loading-spinner loading-sm"></span>}
+              {submitting ? (isLoginForm ? "Logging in..." : "Creating account...") : (isLoginForm ? "Login" : "Signup")}
             </button>
           </div>
           {/* A plain link (not axios): the browser must navigate to GitHub */}
