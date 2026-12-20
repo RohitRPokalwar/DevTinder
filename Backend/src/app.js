@@ -132,10 +132,12 @@ initalizeSocket(server);
 connectDB()
     .then(() => {
         console.log("Database connection established...");
-        // Only listen if not running in a serverless environment like Vercel
-        if (process.env.NODE_ENV !== 'production') {
-            server.listen(7777, () => {
-                console.log("Server is successfully listening on port 7777...");
+        // Listen everywhere except Vercel serverless (VERCEL is set there).
+        // Hosts like Render give the port in PORT; locally it stays 7777.
+        if (!process.env.VERCEL) {
+            const port = process.env.PORT || 7777;
+            server.listen(port, () => {
+                console.log(`Server is successfully listening on port ${port}...`);
             });
         }
     })
